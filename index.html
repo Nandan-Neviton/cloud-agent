@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="color-scheme" content="light dark">
+<title>Claude Console</title>
+<style>
+  :root {
+    --bg: #f6f6f4; --card: #ffffff; --fg: #1d1d1b; --muted: #5f5f5a;
+    --border: #d4d4ce; --accent: #b4532a; --accent-fg: #ffffff;
+    --err: #b3261e; --ok: #1e6b3a; --chip: #efeee9;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #161614; --card: #22221f; --fg: #ecece8; --muted: #a5a59e;
+      --border: #3c3c37; --accent: #e07a4f; --accent-fg: #161614;
+      --err: #ff8a80; --ok: #7fd49b; --chip: #2e2e2a;
+    }
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--bg); color: var(--fg);
+    font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    padding: max(16px, env(safe-area-inset-top)) 16px max(24px, env(safe-area-inset-bottom));
+  }
+  main { max-width: 520px; margin: 0 auto; }
+  h1 { font-size: 1.4rem; margin: 8px 0 16px; }
+  form { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 16px; }
+  .field { margin-bottom: 16px; }
+  label { display: block; font-weight: 600; margin-bottom: 6px; }
+  .hint { font-weight: 400; color: var(--muted); font-size: 0.9rem; }
+  input, textarea {
+    width: 100%; font: inherit; font-size: 16px; color: var(--fg); background: var(--bg);
+    border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px; min-height: 44px;
+  }
+  textarea { min-height: 120px; resize: vertical; }
+  input:focus, textarea:focus, button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+  [aria-invalid="true"] { border-color: var(--err); }
+  .error { color: var(--err); font-size: 0.9rem; margin-top: 4px; min-height: 0; }
+  .error:empty { display: none; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 8px; }
+  .chip {
+    font: inherit; font-size: 0.95rem; min-height: 44px; padding: 0 14px; border-radius: 22px;
+    border: 1px solid var(--border); background: var(--chip); color: var(--fg); cursor: pointer;
+  }
+  .submit {
+    width: 100%; min-height: 48px; font: inherit; font-weight: 600; border: 0; border-radius: 8px;
+    background: var(--accent); color: var(--accent-fg); cursor: pointer;
+  }
+  .submit:disabled { opacity: 0.6; cursor: progress; }
+  #status { margin-top: 16px; padding: 12px; border-radius: 8px; word-break: break-word; }
+  #status:empty { display: none; }
+  #status.ok { color: var(--ok); border: 1px solid var(--ok); }
+  #status.err { color: var(--err); border: 1px solid var(--err); }
+  #status a { color: inherit; display: inline-block; margin-top: 4px; min-height: 44px; line-height: 44px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Claude Console</h1>
+  <form id="form" novalidate>
+    <div class="field">
+      <label for="passcode">Passcode</label>
+      <input id="passcode" name="passcode" type="password" autocomplete="current-password"
+             aria-describedby="passcode-error">
+      <div class="error" id="passcode-error" aria-live="polite"></div>
+    </div>
+    <div class="field">
+      <label for="task">Task <span class="hint">(GitHub issue number, optional; empty = new task)</span></label>
+      <input id="task" name="task" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="7"
+             autocomplete="off" aria-describedby="task-error">
+      <div class="error" id="task-error" aria-live="polite"></div>
+    </div>
+    <div class="field">
+      <label for="message">Message</label>
+      <div class="chips" role="group" aria-label="Quick messages">
+        <button type="button" class="chip">Raise PR</button>
+        <button type="button" class="chip">Merge</button>
+        <button type="button" class="chip">Status</button>
+        <button type="button" class="chip">Stop</button>
+      </div>
+      <textarea id="message" name="message" maxlength="4000" aria-describedby="message-error"></textarea>
+      <div class="error" id="message-error" aria-live="polite"></div>
+    </div>
+    <button type="submit" class="submit" id="submit">Start</button>
+    <div id="status" role="status" aria-live="polite"></div>
+  </form>
+</main>
+<script>
+(() => {
+  const form = document.getElementById('form');
+  const fields = ['passcode', 'task', 'message'];
+  const el = (id) => document.getElementById(id);
+  const btn = el('submit');
+  const status = el('status');
+
+  function setError(name, text) {
+    el(name + '-error').textContent = text;
+    if (text) el(name).setAttribute('aria-invalid', 'true');
+    else el(name).removeAttribute('aria-invalid');
+  }
+
+  function setStatus(kind, text, url) {
+    status.className = kind;
+    status.textContent = text;
+    if (text) status.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    if (url) {
+      const a = document.createElement('a');
+      a.href = url; a.target = '_blank'; a.rel = 'noopener';
+      a.textContent = 'Open session';
+      status.append(document.createElement('br'), a);
+    }
+  }
+
+  fields.forEach((name) => el(name).addEventListener('input', () => setError(name, '')));
+
+  document.querySelectorAll('.chip').forEach((chip) => {
+    chip.addEventListener('click', () => {
+      el('message').value = chip.textContent;
+      setError('message', '');
+      el('message').focus();
+    });
+  });
+
+  function validate(data) {
+    const errors = {};
+    if (!data.passcode) errors.passcode = 'Enter the passcode.';
+    if (data.task && !/^\d{1,7}$/.test(data.task)) errors.task = 'Use digits only (up to 7), or leave empty.';
+    if (!data.message) errors.message = 'Enter a message.';
+    else if (data.message.length > 4000) errors.message = 'Keep the message to 4000 characters or fewer.';
+    return errors;
+  }
+
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const data = {};
+    // The server compares the passcode as typed, so only task and message are trimmed.
+    fields.forEach((name) => { data[name] = name === 'passcode' ? el(name).value : el(name).value.trim(); });
+    const errors = validate(data);
+    fields.forEach((name) => setError(name, errors[name] || ''));
+    const first = fields.find((name) => errors[name]);
+    if (first) { el(first).focus(); return; }
+
+    if (document.activeElement) document.activeElement.blur(); // close the phone keyboard
+    btn.disabled = true;
+    btn.textContent = 'Sending…';
+    setStatus('', '');
+    const slow = setTimeout(() => { btn.textContent = 'Sending… (server may be waking up)'; }, 5000);
+    try {
+      const res = await fetch('/api/fire', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(data),
+      });
+      let body = null;
+      try { body = await res.json(); } catch { body = null; }
+      if (res.ok && body && body.ok) {
+        setStatus('ok', 'Started. Watch Teams for updates',
+          typeof body.session_url === 'string' && /^https?:\/\//.test(body.session_url) ? body.session_url : null);
+        el('message').value = ''; // avoid firing the same message twice by accident
+      } else {
+        const msg = body && typeof body.error === 'string' ? body.error : 'Request failed (HTTP ' + res.status + ').';
+        setStatus('err', msg);
+      }
+    } catch (err) {
+      setStatus('err', "Couldn't reach the server. Check your connection and try again.");
+    } finally {
+      clearTimeout(slow);
+      btn.disabled = false;
+      btn.textContent = 'Start';
+    }
+  });
+})();
+</script>
+</body>
+</html>
