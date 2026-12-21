@@ -125,8 +125,10 @@ test('every protected route → 401 without a session, and nothing reaches the s
   assert.equal(github.requests.length, githubBefore, 'GitHub was called without a session');
 });
 
-test('logout → 200 and clears the cookie (Max-Age=0, same attributes); GET → 405', async () => {
-  const r = await request(srv, 'POST', '/api/logout');
+test('logout → 200 and clears the cookie (Max-Age=0, same attributes); non-JSON → 415; GET → 405', async () => {
+  const plain = await request(srv, 'POST', '/api/logout');
+  assert.equal(plain.status, 415, `logout without JSON content type: ${show(plain)}`);
+  const r = await request(srv, 'POST', '/api/logout', { body: {} });
   assert.equal(r.status, 200, show(r));
   assert.equal(r.json?.ok, true);
   const cookie = r.headers.get('set-cookie') || '';
@@ -156,6 +158,16 @@ test('rate limit: 5 failures per IP → 429 with Retry-After, even for the right
   }
   const other = await request(fresh, 'POST', '/api/login', { body: { passcode: PASSCODE }, ip: '203.0.113.10' });
   assert.equal(other.status, 200, `another IP: ${show(other)}`);
+});
+
+test('rate limit: a client-supplied X-Forwarded-For entry cannot dodge the per-IP limit', async () => {
+  const fresh = await startServer(goodEnv({ claude, github }));
+  const proxyAdded = '192.0.2.44'; // the platform proxy appends the real client IP last
+  for (let i = 1; i <= 5; i++) {
+    await request(fresh, 'POST', '/api/login', { body: { passcode: 'x' }, ip: `10.0.0.${i}, ${proxyAdded}` });
+  }
+  const r = await request(fresh, 'POST', '/api/login', { body: { passcode: PASSCODE }, ip: `10.9.9.9, ${proxyAdded}` });
+  assert.equal(r.status, 429, show(r));
 });
 
 test('rate limit: a success clears the IP\'s failures', async () => {

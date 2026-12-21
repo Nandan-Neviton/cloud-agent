@@ -77,14 +77,16 @@ Request `{"passcode": "string"}`. Order: method (405) → env `CONSOLE_PASSCODE`
 | 415 | `{"error": "Use Content-Type: application/json"}` | not JSON |
 | 429 | `{"error": "Too many attempts. Try again in N min."}` + `Retry-After: <seconds>` | limit hit |
 
-Rate limit (in memory): 5 failed attempts per IP (`clientIp`) per 10 min window → 429 until the
+Rate limit (in memory): 5 failed attempts per IP (`clientIp`: the **last** `X-Forwarded-For`
+entry, appended by the platform proxy, else the socket address) per 10 min window → 429 until the
 window from the first failure passes. A success clears that IP. Backstop: 50 failures in total
 per 10 min locks all logins (same 429). Keep the map bounded (drop expired entries).
 
 ### `POST /api/logout`
 
-No session needed. Always 200 `{"ok": true}` and a `Set-Cookie` that clears the cookie
-(`Max-Age=0`, same attributes). Other methods 405.
+No session needed. 200 `{"ok": true}` and a `Set-Cookie` that clears the cookie
+(`Max-Age=0`, same attributes). Other methods 405; non-JSON content type 415 (so a cross-site
+form can't sign you out).
 
 ### `POST /api/fire`
 
@@ -95,7 +97,7 @@ content type (415) → body/validation (400) → call Claude.
 | Status | Body | When |
 | --- | --- | --- |
 | 200 | `{"ok": true, "session_url": string \| null}` | Claude accepted the fire |
-| 400 | `{"error": "..."}` | body not a JSON object; `message` (trimmed) not 1–4000 chars; `task` not empty or 1–7 digits |
+| 400 | `{"error": "..."}` | body not a JSON object; `message` not a string or (trimmed) not 1–4000 chars; `task` not a string/integer, or not empty or 1–7 digits |
 | 401 | `{"error": "Not signed in"}` | no/invalid session |
 | 415 | `{"error": "Use Content-Type: application/json"}` | not JSON |
 | 502 | `{"error": "<Claude's error.message>"}` / `"Claude returned HTTP <s>"` / `"Couldn't reach Claude: <reason>"` | unchanged from v1 |
@@ -239,8 +241,15 @@ Session required. `:n` must match `^\d{1,7}$` else 400 `{"error":"Task number mu
 - REST only (no GraphQL). Headers: `Authorization: Bearer <GITHUB_TOKEN>`,
   `Accept: application/vnd.github+json`, `X-GitHub-Api-Version: 2022-11-28`,
   `User-Agent: cloud-agent-console`. 8 s timeout per request.
-- Cache successful GET responses in memory for 10 s, keyed by path. Bound the cache size.
-- Paginate comments (`per_page=100`, up to 5 pages).
+- Cache successful GET responses in memory for 10 s, keyed by URL. Bound the cache size. After
+  that, revalidate with `If-None-Match` + the stored ETag; a `304` reuses the stored data (GitHub
+  doesn't count 304s against the rate limit).
+- `GITHUB_REPO` is trimmed and must match `owner/name` (`[A-Za-z0-9_.-]`, no `..`), else 500
+  `"Server not configured: GITHUB_REPO must be owner/name"`.
+- Paginate comments (`per_page=100`, up to 10 pages) and open issues (up to 3 pages).
+- The linked PR's own fetch is optional too: if it fails (other than a rate limit, which is a
+  503), the detail returns `pr: null`. A timeline cross-reference without repository info is
+  ignored.
 - Errors → JSON: env missing → 500 (`sendIfMissingEnv(["GITHUB_TOKEN","GITHUB_REPO"])`, checked
   after the session); GitHub 401 → 502 `"GitHub rejected the token (401)"`; 403/429 with
   `x-ratelimit-remaining: 0` or a `retry-after` → 503 `"GitHub rate limit reached; try again after HH:MM UTC"`;
@@ -271,7 +280,7 @@ mode); contrast ≥ 4.5:1.
 
 | Action | Enabled when |
 | --- | --- |
-| Approve | `status == awaiting-approval` |
+| Approve | `status == awaiting-approval` (opens a dialog for optional notes) |
 | Answer | at least one unanswered question |
 | Raise PR | `status` in `working, blocked` and no open PR |
 | Status | always |

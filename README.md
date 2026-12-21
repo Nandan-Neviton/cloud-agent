@@ -157,12 +157,18 @@ or shipped file.
 
 - **Session**: a successful login sets `console_session`, an HMAC-SHA256-signed expiry
   (`HttpOnly; Secure; SameSite=Strict; Path=/; Max-Age=43200`, i.e. 12 h). JavaScript can't
-  read it and other sites can't send it, which also blocks CSRF. Logout clears the cookie; to
-  sign out every device, rotate `CONSOLE_SESSION_SECRET`.
+  read it and other sites can't send it; every POST also requires `Content-Type:
+  application/json`, which a cross-site form can't send. Logout clears the cookie; to sign out
+  every device, rotate `CONSOLE_SESSION_SECRET`.
+- **GitHub rate limit**: responses are cached 10 s and then revalidated with ETags; GitHub
+  doesn't count `304 Not Modified` replies, so an open tab polling every 10 s stays well inside
+  the 5,000 requests/hour of the token.
 - **Rate limit**: 5 wrong passcodes per IP per 10 minutes, and 50 in total, then `429`. The IP
-  is the first `X-Forwarded-For` entry (set by Render's proxy). A client that reaches the app
-  without that proxy could spoof the header, so the global limit is the backstop. Use a long
-  passcode anyway.
+  is the **last** `X-Forwarded-For` entry, the one the platform's proxy appends, so a client
+  can't dodge the limit by sending its own header. If Render's edge puts a shared proxy address
+  there, the per-IP limit becomes coarser, and the global 50-per-10-minutes limit is the
+  backstop. Trade-off: someone hammering the login can lock *you* out for up to 10 minutes.
+  The limit lives in memory, so a restart resets it. Use a long passcode.
 - **CSP**: `default-src 'self'`, the inline script and style allowed only by their sha256
   hashes, no external resources, `frame-ancestors 'none'`. Plus `nosniff`, `no-referrer`,
   `X-Frame-Options: DENY` and HSTS on every response; API responses are `no-store`.

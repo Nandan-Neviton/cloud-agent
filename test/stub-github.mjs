@@ -11,6 +11,7 @@
 //   #44       a PR whose title starts with [claude] (must be skipped)
 //   #30 closed done  PR #31 merged;  #29 closed, no status;  #1–#25 closed filler tasks
 import http from 'node:http';
+import crypto from 'node:crypto';
 import { pathToFileURL } from 'node:url';
 
 export const REPO = 'acme/widgets';
@@ -223,8 +224,19 @@ export function startGithubStub({ port = 0, token = 'ghp_STUB_token_789' } = {})
     const q = Object.fromEntries(url.searchParams);
     requests.push({ method: req.method, path: url.pathname, query: q, headers: req.headers });
     const send = (status, body, headers = {}) => {
-      res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8', 'x-ratelimit-remaining': '4999', ...headers });
-      res.end(JSON.stringify(body));
+      const text = JSON.stringify(body);
+      const base = { 'Content-Type': 'application/json; charset=utf-8', 'x-ratelimit-remaining': '4999' };
+      if (status === 200) {
+        // ETags like GitHub's; a matching If-None-Match gets an empty 304.
+        const etag = `"${crypto.createHash('sha1').update(text).digest('hex')}"`;
+        base.ETag = etag;
+        if (req.headers['if-none-match'] === etag) {
+          res.writeHead(304, { ...base, ...headers });
+          return res.end();
+        }
+      }
+      res.writeHead(status, { ...base, ...headers });
+      res.end(text);
     };
     const notFound = () => send(404, { message: 'Not Found', documentation_url: 'https://docs.github.com/rest' });
 

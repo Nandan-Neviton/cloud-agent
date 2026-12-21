@@ -11,7 +11,7 @@
 /* ===== Theme ============================================================ */
 :root {
   --bg: #f5f5f7; --card: #ffffff; --fg: #1c1c1f; --muted: #5f6168;
-  --border: #e2e2e6; --border-strong: #c9c9d0; --input: #ffffff;
+  --border: #e2e2e6; --border-strong: #8e8e96; --input: #ffffff;
   --accent: #b4532a; --accent-fg: #ffffff; --accent-tint: #fbf5f2;
   --err: #b3261e; --err-tint: #fdf0ef; --ok: #15803d; --ok-tint: #f1f7f3;
   --warn: #b45309; --warn-tint: #fbf5f0;
@@ -31,7 +31,7 @@
 @media (prefers-color-scheme: dark) {
   :root {
     --bg: #141416; --card: #1f1f23; --fg: #ececef; --muted: #a1a1aa;
-    --border: #2e2e34; --border-strong: #46464e; --input: #17171a;
+    --border: #2e2e34; --border-strong: #6b6b74; --input: #17171a;
     --accent: #e8875c; --accent-fg: #141416; --accent-tint: #3b2e2b;
     --err: #ff8a80; --err-tint: #3a2526; --ok: #86efac; --ok-tint: #23332a;
     --warn: #fcd34d; --warn-tint: #3e3829;
@@ -136,7 +136,7 @@ input:focus-visible, textarea:focus-visible { outline-offset: 0; border-color: v
   border-bottom: 1px solid var(--border);
 }
 .topbar h1 { font-size: 1.05rem; font-weight: 700; margin-right: auto; white-space: nowrap; }
-.topbar h1 a { color: var(--fg); text-decoration: none; }
+.topbar h1 a { color: var(--fg); text-decoration: none; display: inline-flex; align-items: center; min-height: 44px; }
 .updated { font-size: .78rem; color: var(--muted); text-align: right; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
 @media (max-width: 420px) { .topbar #logout-btn { padding: 0 12px; } .topbar { gap: 4px; } }
 .updated.stale { color: var(--err); }
@@ -176,7 +176,7 @@ body:not(.route-list) #list-pane { display: none; }
 .list-head h2 { font-size: 1.3rem; margin-right: auto; }
 .segmented { display: flex; gap: 4px; padding: 4px; border-radius: 999px; background: var(--card); border: 1px solid var(--border); margin-bottom: 12px; }
 .segmented button {
-  flex: 1; min-height: 40px; border: 0; border-radius: 999px; background: transparent;
+  flex: 1; min-height: 44px; border: 0; border-radius: 999px; background: transparent;
   font-weight: 600; color: var(--muted); cursor: pointer;
 }
 .segmented button[aria-pressed="true"] { background: var(--accent-tint); color: var(--fg); box-shadow: inset 0 0 0 1px var(--accent); }
@@ -260,14 +260,13 @@ details > summary h2 { margin: 0 !important; }
 }
 .actions { display: flex; gap: 8px; overflow-x: auto; padding: 2px 2px 8px; scrollbar-width: thin; }
 .actions .btn { flex: none; padding: 0 14px; }
+.actions .btn:disabled { order: 1; } /* usable actions come first, so they're never scrolled away */
 @media (max-width: 599px) {
-  .actions { display: grid; grid-template-columns: repeat(3, 1fr); overflow: visible; }
-  .actions .btn { padding: 0 8px; }
+  .actions { padding-bottom: 6px; scroll-snap-type: x proximity; }
+  .actions .btn { padding: 0 12px; scroll-snap-align: start; }
 }
 .msg-row { display: flex; gap: 8px; align-items: flex-end; }
 .msg-row textarea { min-height: 44px; height: 44px; max-height: 160px; resize: none; }
-.inline-form { border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 12px; margin-bottom: 10px; background: var(--bg); }
-.inline-form .row { display: flex; gap: 8px; justify-content: flex-end; margin-top: 8px; }
 
 /* ===== New task ======================================================== */
 #new-view textarea { min-height: 220px; }
@@ -426,15 +425,6 @@ dialog .row { display: flex; gap: 8px; justify-content: flex-end; margin-top: 8p
 
           <!-- Action bar: built once, never re-rendered by refreshes -->
           <section class="action-bar" aria-label="Actions">
-            <form class="inline-form" id="approve-form" hidden novalidate>
-              <label for="approve-notes" class="label">Approve the plan — notes for Claude (optional)</label>
-              <textarea id="approve-notes" aria-describedby="approve-error"></textarea>
-              <div class="error" id="approve-error" role="alert"></div>
-              <div class="row">
-                <button type="button" class="btn" id="approve-cancel">Cancel</button>
-                <button type="submit" class="btn btn-primary" id="approve-send">Send approval</button>
-              </div>
-            </form>
             <div class="actions" role="group" aria-label="Quick actions">
               <button type="button" class="btn" data-action="approve">Approve</button>
               <button type="button" class="btn" data-action="answer">Answer</button>
@@ -471,6 +461,21 @@ dialog .row { display: flex; gap: 8px; justify-content: flex-end; margin-top: 8p
     </div>
   </form>
 </dialog>
+<dialog id="approve-dialog" aria-labelledby="approve-h">
+  <form id="approve-form" novalidate>
+    <h2 id="approve-h">Approve the plan?</h2>
+    <div class="field">
+      <label for="approve-notes">Notes for Claude (optional)</label>
+      <textarea id="approve-notes" aria-describedby="approve-error"></textarea>
+      <div class="error" id="approve-error" role="alert"></div>
+    </div>
+    <div class="row">
+      <button type="button" class="btn" id="approve-cancel">Cancel</button>
+      <button type="submit" class="btn btn-primary" id="approve-send">Send approval</button>
+    </div>
+  </form>
+</dialog>
+
 <dialog id="stop-dialog" aria-labelledby="stop-h">
   <form id="stop-form" novalidate>
     <h2 id="stop-h">Stop this task?</h2>
@@ -499,10 +504,24 @@ dialog .row { display: flex; gap: 8px; justify-content: flex-end; margin-top: 8p
       .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
   }
 
+  // Remove HTML comments (and an unterminated one) outside fenced code blocks; code keeps them.
+  function stripComments(src) {
+    const out = [];
+    let chunk = [];
+    let fence = null;
+    const flush = () => { if (chunk.length) out.push(chunk.join('\n').replace(/<!--[\s\S]*?(-->|$)/g, '')); chunk = []; };
+    for (const line of src.split('\n')) {
+      const m = /^\s{0,3}(`{3,}|~{3,})/.exec(line); // same rule as the block parser
+      if (!fence && m) { flush(); fence = m[1]; out.push(line); continue; }
+      if (fence) { out.push(line); if (line.trim().startsWith(fence)) fence = null; continue; }
+      chunk.push(line);
+    }
+    flush();
+    return out.join('\n');
+  }
+
   function renderMarkdown(src) {
-    let text = String(src == null ? '' : src)
-      .replace(/\r\n?/g, '\n')
-      .replace(/<!--[\s\S]*?(-->|$)/g, '')   // strip HTML comments (and an unterminated one)
+    let text = stripComments(String(src == null ? '' : src).replace(/\r\n?/g, '\n'))
       .replace(/[\u0000\u0001]/g, '');      // reserved for placeholders below
     text = escapeHtml(text);
 
@@ -513,13 +532,13 @@ dialog .row { display: flex; gap: 8px; justify-content: flex-end; margin-top: 8p
       // inline code: content stays as-is (already escaped)
       s = s.replace(/(`+)([^`\n]+?)\1/g, (_, __, code) => hold('<code>' + code + '</code>'));
       // [text](url): only http(s); anything else renders as its text
-      s = s.replace(/\[([^\]\n]+)\]\(([^()\s]+)\)/g, (_, label, url) => {
+      s = s.replace(/\[([^\]\n]+)\]\(([^()\s\u0000\u0001]+)\)/g, (_, label, url) => {
         const body = emphasis(label);
         if (!/^https?:\/\/[^\s]+$/i.test(url)) return hold(body);
         return hold('<a href="' + url + '" target="_blank" rel="noopener noreferrer">' + body + '</a>');
       });
       // bare URLs
-      s = s.replace(/(^|[\s(])(https?:\/\/(?:(?!&quot;|&#39;|&lt;|&gt;)\S)+?)(?=[.,;:!?)]*(?:\s|&quot;|&#39;|&lt;|&gt;|$))/gi, (_, pre, url) =>
+      s = s.replace(/(^|[\s(])(https?:\/\/(?:(?!&quot;|&#39;|&lt;|&gt;)[^\s\u0000\u0001])+?)(?=[.,;:!?)]*(?:\s|&quot;|&#39;|&lt;|&gt;|$))/gi, (_, pre, url) =>
         pre + hold('<a href="' + url + '" target="_blank" rel="noopener noreferrer">' + url + '</a>'));
       s = emphasis(s);
       // restore placeholders (labels can contain code placeholders, so loop)
@@ -693,7 +712,7 @@ dialog .row { display: flex; gap: 8px; justify-content: flex-end; margin-top: 8p
   function toast(kind, text, link) {
     const box = $('toasts');
     const close = el('button', { type: 'button', class: 'btn btn-ghost', 'aria-label': 'Dismiss', text: '✕' });
-    const t = el('div', { class: 'toast' + (kind === 'err' ? ' err' : ''), role: kind === 'err' ? 'alert' : null }, [
+    const t = el('div', { class: 'toast' + (kind === 'err' ? ' err' : '') }, [
       el('div', { class: 't-text' }, [text, link ? el('br') : null, link]),
       close,
     ]);
@@ -701,7 +720,13 @@ dialog .row { display: flex; gap: 8px; justify-content: flex-end; margin-top: 8p
     close.addEventListener('click', remove);
     box.append(t);
     while (box.children.length > 3) box.firstChild.remove();
-    setTimeout(remove, link ? 20000 : kind === 'err' ? 10000 : 5000);
+    // auto-dismiss, but not while the pointer or focus is on it (e.g. reaching for "Open session")
+    let timer;
+    const arm = () => { clearTimeout(timer); timer = setTimeout(remove, link ? 20000 : kind === 'err' ? 10000 : 5000); };
+    const hold = () => clearTimeout(timer);
+    t.addEventListener('mouseenter', hold); t.addEventListener('mouseleave', arm);
+    t.addEventListener('focusin', hold); t.addEventListener('focusout', arm);
+    arm();
   }
 
   /* ===================================================================
@@ -885,14 +910,14 @@ dialog .row { display: flex; gap: 8px; justify-content: flex-end; margin-top: 8p
     if (needList) jobs.push(loadTasks());
     if (r.name === 'task') jobs.push(loadDetail(r.n));
     const btn = $('refresh-btn');
-    btn.disabled = true;
+    btn.setAttribute('aria-busy', 'true'); // not `disabled`: that would knock keyboard focus off it
     inFlight = Promise.all(jobs).then((errs) => {
       const err = errs.find(Boolean);
       state.refreshError = err ? err.message : '';
       if (!err) state.lastUpdated = Date.now();
       if (err && manual && err.status !== 401) toast('err', err.message);
       tickUpdated();
-    }).finally(() => { inFlight = null; btn.disabled = false; });
+    }).finally(() => { inFlight = null; btn.removeAttribute('aria-busy'); });
     return inFlight;
   }
   $('refresh-btn').addEventListener('click', () => refresh(true));
@@ -902,7 +927,7 @@ dialog .row { display: flex; gap: 8px; justify-content: flex-end; margin-top: 8p
     if (!state.lastUpdated) { u.textContent = state.refreshError ? 'Not updated' : ''; u.classList.toggle('stale', !!state.refreshError); return; }
     const s = Math.round((Date.now() - state.lastUpdated) / 1000);
     const ago = s < 5 ? 'now' : s < 60 ? s + 's ago' : Math.round(s / 60) + ' min ago';
-    u.textContent = (state.refreshError ? "Couldn't refresh · " : 'Updated ') + ago;
+    u.textContent = (state.refreshError ? "Couldn't refresh · " : wide.matches ? 'Updated ' : '') + ago;
     u.title = state.refreshError || u.textContent;
     u.classList.toggle('stale', !!state.refreshError);
   }
@@ -987,6 +1012,8 @@ dialog .row { display: flex; gap: 8px; justify-content: flex-end; margin-top: 8p
   let questionEls = new Map(); // id -> { el, answered }
   let timelineEls = new Map(); // id -> { el, key }
 
+  let draftTask = null;   // task whose drafts are in the message boxes
+  let focusTitle = false; // move focus to the title once the task has loaded
   function openTask(n) {
     state.detail = null; state.detailError = null;
     state.sigs = { list: state.sigs.list };
@@ -996,10 +1023,14 @@ dialog .row { display: flex; gap: 8px; justify-content: flex-end; margin-top: 8p
     $('d-tl-list').replaceChildren();
     $('d-content').hidden = true;
     $('d-state').replaceChildren(el('p', { class: 'card muted', text: 'Loading task #' + n + '…' }));
-    // inputs belong to the previous task
-    ['msg-text', 'approve-notes'].forEach((id) => { $(id).value = ''; $(id).removeAttribute('aria-invalid'); });
-    $('msg-error').textContent = ''; $('approve-error').textContent = '';
-    $('approve-form').hidden = true;
+    // inputs belong to the previous task; keep them when reopening the same task (e.g. after re-login)
+    if (n !== draftTask) {
+      ['msg-text', 'approve-notes'].forEach((id) => { $(id).value = ''; $(id).removeAttribute('aria-invalid'); });
+      $('msg-error').textContent = ''; $('approve-error').textContent = '';
+    }
+    draftTask = n;
+    focusTitle = true;
+    if ($('approve-dialog').open) $('approve-dialog').close();
     autoGrow($('msg-text'));
     updateActions();
   }
@@ -1040,6 +1071,11 @@ dialog .row { display: flex; gap: 8px; justify-content: flex-end; margin-top: 8p
 
   function renderDetail(d) {
     const first = $('d-content').hidden;
+    if (focusTitle) {
+      focusTitle = false;
+      // after this render; the tapped list card may be hidden on phones, which would drop focus
+      setTimeout(() => { const a = document.activeElement; if (!a || a === document.body || !a.offsetParent) $('d-title').focus(); }, 0);
+    }
     $('d-state').replaceChildren();
     $('d-content').hidden = false;
     const questions = Array.isArray(d.questions) ? d.questions : [];
@@ -1050,7 +1086,7 @@ dialog .row { display: flex; gap: 8px; justify-content: flex-end; margin-top: 8p
     section('head', [d.number, d.title, d.status, d.state, d.url, d.pr && [d.pr.number, d.pr.url, d.pr.state, d.pr.draft], d.created_at], () => {
       $('d-head-meta').replaceChildren(el('span', { class: 'muted small' }, ['#' + d.number + (d.state === 'closed' ? ' · closed' : '') + ' · opened ', timeEl(d.created_at)]));
       $('d-title').textContent = d.title || '(untitled)';
-      $('d-head-badges').replaceChildren(statusBadge(d.status), prChip(d.pr));
+      $('d-head-badges').replaceChildren(...[statusBadge(d.status), prChip(d.pr)].filter(Boolean));
       $('d-head-links').replaceChildren(...[
         extLink(d.url, 'Issue #' + d.number + ' ↗'),
         d.pr ? extLink(d.pr.url, 'PR #' + d.pr.number + ' ↗') : null,
@@ -1259,7 +1295,7 @@ dialog .row { display: flex; gap: 8px; justify-content: flex-end; margin-top: 8p
     $('approve-send').disabled = sending || !av.approve;
     document.querySelectorAll('.q-form [data-send]').forEach((b) => { b.disabled = sending; });
     $('new-send').disabled = sending;
-    if (!av.approve) $('approve-form').hidden = true;
+    if (!av.approve && $('approve-dialog').open) $('approve-dialog').close();
   }
 
   const SIMPLE = { raise: 'Raise PR', status: 'Status' };
@@ -1268,9 +1304,8 @@ dialog .row { display: flex; gap: 8px; justify-content: flex-end; margin-top: 8p
     const n = state.route.n;
     if (SIMPLE[a]) { fire(n, SIMPLE[a], b); return; }
     if (a === 'approve') {
-      const f = $('approve-form');
-      f.hidden = !f.hidden;
-      if (!f.hidden) $('approve-notes').focus();
+      $('approve-dialog').showModal();
+      $('approve-notes').focus();
       return;
     }
     if (a === 'answer') {
@@ -1291,14 +1326,14 @@ dialog .row { display: flex; gap: 8px; justify-content: flex-end; margin-top: 8p
   }));
 
   // Approve (inline form)
-  $('approve-cancel').addEventListener('click', () => { $('approve-form').hidden = true; actionBtn('approve').focus(); });
+  $('approve-cancel').addEventListener('click', () => $('approve-dialog').close());
   clearOnInput($('approve-notes'), $('approve-error'));
   $('approve-form').addEventListener('submit', async (e) => {
     e.preventDefault();
     const notes = $('approve-notes').value.trim();
     const message = notes ? 'APPROVE\n' + notes : 'APPROVE';
     if (message.length > MAX_MSG) { setFieldError($('approve-notes'), $('approve-error'), 'Keep the notes shorter (max ' + MAX_MSG + ' characters in total).'); return; }
-    if (await fire(state.route.n, message, $('approve-send'))) { $('approve-notes').value = ''; $('approve-form').hidden = true; }
+    if (await fire(state.route.n, message, $('approve-send'))) { $('approve-notes').value = ''; $('approve-dialog').close(); }
   });
 
   // Free-text message

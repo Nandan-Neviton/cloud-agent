@@ -38,6 +38,8 @@ test('invalid requests → 400/415 and never reach Claude', async () => {
     [{ task: '-1', message: 'hi' }, 400, 'negative task'],
     ['{nope', 400, 'invalid JSON'],
     ['[1]', 400, 'JSON array'],
+    [{ task: ['40'], message: 'hi' }, 400, 'task as array'],
+    [{ task: '40', message: { a: 1 } }, 400, 'message as object'],
   ];
   for (const [body, status, name] of cases) {
     const r = await fire(srv, body, { headers: { 'Content-Type': 'application/json' } });

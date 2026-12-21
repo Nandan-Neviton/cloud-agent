@@ -17,6 +17,11 @@ export default async function handler(req, res) {
   const body = getBody(req);
   if (!body) return sendJson(res, 400, { error: "Body must be a JSON object" });
 
+  // Only strings (or a number for task): never send "[object Object]" to Claude.
+  const okType = (v, numberOk) => v == null || typeof v === "string" || (numberOk && Number.isInteger(v));
+  if (!okType(body.task, true) || !okType(body.message, false)) {
+    return sendJson(res, 400, { error: "task and message must be strings" });
+  }
   const task = str(body.task).trim();
   const message = str(body.message).trim();
   if (task && !/^\d{1,7}$/.test(task)) {

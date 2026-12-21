@@ -342,3 +342,51 @@ test('every GitHub request: REST only, GET only, Bearer token and required heade
 test('no secret (GitHub token etc.) in any response or server output', () => {
   assert.deepEqual(leaks(), []);
 });
+
+test('expired cache entries are revalidated with If-None-Match (304 reuses the data)', async () => {
+  const gh = await import('../lib/github.js');
+  const saved = { ...process.env };
+  Object.assign(process.env, goodEnv({ github }));
+  try {
+    gh._clearCache();
+    const path = `/repos/${REPO}/issues/42`;
+    const first = await gh.ghGet(path);
+    gh._expireCache();
+    const before = github.requests.length;
+    const second = await gh.ghGet(path);
+    const req = github.requests.at(-1);
+    assert.equal(github.requests.length, before + 1, 'revalidation makes one request');
+    assert.ok(req.headers['if-none-match'], 'sent If-None-Match');
+    assert.deepEqual(second, first);
+  } finally {
+    process.env = saved;
+    gh._clearCache();
+  }
+});
+
+test('a failing PR fetch leaves pr null instead of failing the detail', async () => {
+  const fresh = await startServer(goodEnv({ github }));
+  const c = await login(fresh);
+  github.setFail(/\/pulls\/45$/);
+  try {
+    const r = await get(fresh, '/api/tasks/42', c);
+    assert.equal(r.status, 200, show(r));
+    assert.equal(r.json.pr, null);
+    assert.equal(r.json.timeline.length, 8);
+  } finally {
+    github.setFail(null);
+  }
+});
+
+test('GITHUB_REPO is trimmed and must be owner/name', async () => {
+  const spaced = await startServer({ ...goodEnv({ github }), GITHUB_REPO: ' acme/widgets \n' });
+  let c = await login(spaced);
+  let r = await get(spaced, '/api/tasks/42', c);
+  assert.equal(r.status, 200, show(r));
+  assert.equal(r.json.pr?.number, 45, 'timeline cross-reference still matches');
+  const bad = await startServer({ ...goodEnv({ github }), GITHUB_REPO: 'acme/widgets/../other' });
+  c = await login(bad);
+  r = await get(bad, '/api/tasks', c);
+  assert.equal(r.status, 500, show(r));
+  assert.equal(r.json?.error, 'Server not configured: GITHUB_REPO must be owner/name');
+});
