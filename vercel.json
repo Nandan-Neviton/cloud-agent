@@ -21,7 +21,7 @@
         },
         {
           "key": "Content-Security-Policy",
-          "value": "default-src 'self'; script-src 'sha256-zbJ3Pzq3fKzwfdINDHR9VTuKr0rUbKNSWhXnoe7g/H8='; style-src 'sha256-6zXEhMyXhPTAwe9ec8drcWhkhw6whz/c89y8UGUCXDM='; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'"
+          "value": "default-src 'self'; script-src 'sha256-ninagXCyptrgf5cs1Z6iUYLWVxvyBUl71MflZ4Nrclc='; style-src 'sha256-+LJHlX9v1wmdG87a6+/cbcSPCYZsAPc8K8p8KMArJDM='; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'"
         }
       ]
     },

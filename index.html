@@ -151,8 +151,13 @@ input:focus-visible, textarea:focus-visible { outline: none; border-color: var(-
 .steps.blocked li.cur { color: var(--err); }
 .steps.mini li { font-size: 0; }
 .steps.mini li::before { height: 4px; margin: 0; }
-.detail-head .steps { margin-top: 16px; }
-@media (max-width: 420px) { .detail-head .steps li { font-size: .68rem; } }
+.detail-head .steps { margin-top: 14px; }
+/* phones: only the current step is named, under its own segment */
+@media (max-width: 620px) {
+  .detail-head .steps li { font-size: 0; }
+  .detail-head .steps li.cur { font-size: .72rem; white-space: nowrap; }
+  .detail-head .steps li:last-child.cur { text-align: right; }
+}
 
 /* ===== Layout ========================================================== */
 .topbar {
@@ -185,7 +190,7 @@ body:not(.route-list) #list-pane { display: none; }
   .layout { display: grid; grid-template-columns: minmax(320px, 400px) minmax(0, 1fr); gap: 28px; padding: 24px; align-items: start; }
   body.route-list #detail-pane, body:not(.route-list) #list-pane { display: block; }
   #list-pane { position: sticky; top: 84px; max-height: calc(100vh - 104px); overflow: auto; padding: 2px 4px 2px 2px; }
-  .back-link { display: none !important; }
+  .back-link, .head-back { display: none !important; }
 }
 
 /* ===== Cards =========================================================== */
@@ -255,18 +260,39 @@ body:not(.route-list) #list-pane { display: none; }
 
 /* ===== Task detail ===================================================== */
 .back-link { margin: 0 0 8px -10px; padding: 0 10px; }
-.page-title, .detail-head h2 { font-size: clamp(1.45rem, 4.5vw, 1.9rem); font-weight: 750; letter-spacing: -.02em; line-height: 1.15; overflow-wrap: anywhere; margin: 8px 0 12px; }
-.detail-head { padding: 20px; }
+/* once the task is shown, the back link lives in its header row (icon only) */
+#task-view:has(#d-content:not([hidden])) > .back-link { display: none; }
+.head-back {
+  display: inline-grid; place-items: center; flex: none; width: 36px; height: 36px; margin: -2px 2px -2px -6px;
+  border-radius: 10px; color: var(--ink); background: var(--soft); border: 1px solid var(--line);
+}
+.head-back:hover { border-color: var(--line-strong); }
+.page-title, .detail-head h2 { font-size: clamp(1.3rem, 4.5vw, 1.75rem); font-weight: 750; letter-spacing: -.02em; line-height: 1.2; overflow-wrap: anywhere; margin: 6px 0 10px; }
+.detail-head { padding: 16px 18px; }
+.head-top { display: flex; align-items: center; gap: 8px; min-height: 32px; }
+.head-top .head-meta { font-size: .85rem; color: var(--muted); margin-right: auto; display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.head-top .num { font-family: var(--mono); color: var(--ink); font-weight: 650; }
+.head-badges { display: flex; flex-wrap: wrap; gap: 6px 8px; align-items: center; }
+.head-badges #d-live:empty { display: none; }
+.link-chip {
+  display: inline-flex; align-items: center; gap: 4px; min-height: 32px; padding: 0 10px; border-radius: 999px;
+  border: 1px solid var(--line); background: var(--soft); color: var(--ink); font-size: .8rem; font-weight: 650; text-decoration: none;
+}
+.link-chip:hover { border-color: var(--line-strong); }
+.link-chip svg.i { width: 13px; height: 13px; color: var(--muted); }
 h2[tabindex="-1"]:focus { outline: none; box-shadow: none; }
 .head-meta { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
-.head-links { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
-.head-links a { font-size: .9rem; }
+.head-links { display: flex; gap: 6px; flex: none; }
 .updated-line { font-size: .85rem; color: var(--muted); margin-top: 10px; }
 
 .next { border: 0; background: var(--hi); color: var(--hi-ink); box-shadow: 0 0 40px rgba(255, 207, 74, .18); }
-.next h2 { color: var(--hi-ink); font-size: 1.15rem; margin: 0 0 4px; }
+.next { padding: 14px 16px; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; }
+.next h2 { flex: 1 0 100%; color: var(--hi-ink); font-size: 1.05rem; margin: 0; }
+.next p { flex: 1 1 200px; }
+.next .row { flex: none; margin-left: auto; }
+.next .btn { min-height: 40px; padding: 0 14px; font-size: .9rem; }
 .next h2 svg.i { color: var(--hi-ink); }
-.next p { margin: 0 0 14px; }
+.next p { margin: 0; font-size: .93rem; }
 .next .row { display: flex; flex-wrap: wrap; gap: 8px; }
 .next .btn { border-color: var(--hi-ink); background: transparent; color: var(--hi-ink); }
 .next .btn.go { background: var(--hi-ink); color: var(--hi); }
@@ -276,7 +302,9 @@ h2[tabindex="-1"]:focus { outline: none; box-shadow: none; }
 .next.live { border-color: var(--accent-line); box-shadow: var(--glow); }
 .next.live h2, .next.live h2 svg.i { color: var(--accent); }
 .next.calm h2, .next.calm h2 svg.i { color: var(--ink); }
-.next.calm p { color: var(--muted); margin: 0; }
+.next.calm p { color: var(--muted); margin: 0; font-size: .93rem; }
+.next.calm .row { margin-top: 4px; }
+.next.calm h2 { font-size: 1rem; }
 
 .now { background: var(--now-bg); color: var(--now-ink); }
 .now.live { border-color: var(--accent-line); box-shadow: var(--glow); }
@@ -361,11 +389,14 @@ details > summary h2 { margin: 0 !important; }
 @media (min-width: 900px) {
   .action-bar { margin: 14px 0 0; border: 1px solid var(--line); border-radius: var(--radius) var(--radius) 0 0; box-shadow: 0 -12px 32px rgba(0, 0, 0, .6); }
 }
-.actions { display: flex; gap: 8px; overflow-x: auto; padding: 2px 2px 10px; scrollbar-width: none; scroll-snap-type: x proximity; }
-.actions::-webkit-scrollbar { display: none; }
-.actions .btn { flex: none; padding: 0 14px; scroll-snap-align: start; }
-.actions .btn:disabled { order: 1; } /* usable actions come first, so they're never scrolled away */
 .msg-row { display: flex; gap: 8px; align-items: flex-end; }
+.more-btn { position: relative; flex: none; padding: 0 14px; }
+.more-btn svg.i { stroke-width: 3.2; }
+.more-btn.has-rec::after { /* a suggested action is waiting in the sheet */
+  content: ""; position: absolute; top: 7px; right: 7px; width: 8px; height: 8px; border-radius: 50%;
+  background: var(--hi); box-shadow: 0 0 8px var(--hi);
+}
+@media (max-width: 520px) { .more-btn .lbl { display: none; } .more-btn { width: 48px; padding: 0; } }
 .msg-row textarea { min-height: 48px; height: 48px; max-height: 160px; resize: none; border-radius: 14px; }
 .msg-row .btn { min-height: 48px; border-radius: 14px; }
 
@@ -437,6 +468,148 @@ dialog .row { display: flex; gap: 8px; justify-content: flex-end; margin-top: 10
 .chip.k-sent { color: var(--s-planning); background: var(--s-planning-bg); border-color: transparent; }
 .badge.s-closed { color: var(--muted); background: transparent; box-shadow: inset 0 0 0 1px var(--line-strong); }
 .badge.s-closed::before { box-shadow: none; }
+.badge.s-stopped { color: var(--s-fixing); background: transparent; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--s-fixing) 45%, transparent); }
+.badge.s-stopped::before { border-radius: 2px; box-shadow: none; }
+
+/* ===== Tabs ============================================================ */
+.tabs {
+  position: sticky; top: calc(max(8px, env(safe-area-inset-top)) + 53px); z-index: 8;
+  display: flex; gap: 2px; margin: 0 -16px 14px; padding: 0 12px;
+  background: rgba(0, 0, 0, .82); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px);
+  border-bottom: 1px solid var(--line); overflow-x: auto; scrollbar-width: none;
+}
+.tabs::-webkit-scrollbar { display: none; }
+.tabs [role="tab"] {
+  flex: 1 0 auto; position: relative; min-height: 48px; padding: 0 12px; border: 0; background: none; cursor: pointer;
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  color: var(--muted); font-weight: 650; font-size: .93rem; white-space: nowrap;
+}
+.tabs [role="tab"]:hover { color: var(--ink); }
+.tabs [role="tab"][aria-selected="true"] { color: var(--ink); }
+.tabs [role="tab"][aria-selected="true"]::after {
+  content: ""; position: absolute; left: 12px; right: 12px; bottom: -1px; height: 3px; border-radius: 3px 3px 0 0;
+  background: var(--accent); box-shadow: 0 0 12px rgba(46, 242, 200, .7);
+}
+.tabs [role="tab"]:focus-visible { outline-offset: -4px; }
+.tabs .count {
+  font-family: var(--mono); font-size: .72rem; min-width: 20px; padding: 1px 6px; border-radius: 999px;
+  background: var(--soft); border: 1px solid var(--line); color: var(--muted);
+}
+.tabs .count:empty { display: none; }
+.tabs .count.bad { color: var(--err); border-color: color-mix(in srgb, var(--err) 40%, transparent); background: var(--err-soft); }
+.panel:focus { outline: none; }
+@media (max-width: 400px) {
+  .tabs { padding: 0 6px; gap: 0; }
+  .tabs [role="tab"] { flex: 1 1 auto; padding: 0 7px; font-size: .86rem; gap: 4px; }
+  .tabs .count { min-width: 18px; padding: 0 5px; }
+  .tabs [role="tab"][aria-selected="true"]::after { left: 6px; right: 6px; }
+}
+@media (min-width: 900px) {
+  .tabs { position: static; margin: 0 0 14px; padding: 4px; border: 1px solid var(--line); border-radius: 14px; background: var(--card); }
+  .tabs [role="tab"] { flex: 1; min-height: 42px; border-radius: 10px; }
+  .tabs [role="tab"][aria-selected="true"] { background: var(--card-2); box-shadow: inset 0 0 0 1px var(--line-strong); }
+  .tabs [role="tab"][aria-selected="true"]::after { left: 30%; right: 30%; bottom: 3px; height: 2px; }
+}
+
+/* ===== Progressive disclosure ========================================== */
+.clamp-wrap .md.clamped {
+  max-height: 9.5em; overflow: hidden;
+  -webkit-mask-image: linear-gradient(180deg, #000 55%, transparent); mask-image: linear-gradient(180deg, #000 55%, transparent);
+}
+.more-link {
+  display: inline-flex; align-items: center; min-height: 36px; margin-top: 2px; padding: 0; border: 0; background: none;
+  color: var(--link); font-weight: 650; font-size: .88rem; cursor: pointer;
+}
+details.more { margin-top: 12px; border-top: 1px solid var(--line); padding-top: 8px; }
+details.more > summary { margin: 0; min-height: 40px; color: var(--muted); font-size: .85rem; font-weight: 650; }
+details.more > summary:hover { color: var(--ink); }
+details.more[open] > summary { margin-bottom: 4px; }
+details.more .fields { margin-top: 4px; }
+details.answered { margin-top: 12px; border-top: 1px solid var(--line); padding-top: 8px; }
+details.answered > summary { margin: 0; min-height: 40px; color: var(--muted); font-size: .88rem; font-weight: 650; }
+#d-q-list:empty { display: none; }
+#panel-overview { display: flex; flex-direction: column; }
+#panel-overview[hidden] { display: none; }
+#d-questions.attention { order: -1; } /* an open question comes before everything else */
+.q-head { font-weight: 700; font-size: 1.05rem; line-height: 1.4; margin: 0 0 8px; }
+.q-ask { border-left: 3px solid var(--hi); padding: 2px 0 2px 12px; margin: 10px 0; }
+.q-item .q-body { font-weight: 450; }
+details.reason { margin-top: 10px; }
+details.reason > .md { font-size: .95rem; color: var(--ink); }
+#d-q-list > .q-item:first-child { margin-top: 0; }
+
+.now .then { display: flex; gap: 10px; align-items: baseline; margin-top: 10px; font-size: .93rem; color: var(--now-muted); }
+.now .then .md { font-size: inherit; color: var(--ink); }
+.now .then-k {
+  flex: none; font-size: .68rem; font-weight: 750; letter-spacing: .06em; text-transform: uppercase;
+  color: var(--accent); border: 1px solid var(--accent-line); border-radius: 6px; padding: 1px 6px;
+}
+.now .said { text-transform: uppercase; letter-spacing: .06em; font-size: .72rem; }
+
+.pr-sum {
+  display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; cursor: pointer; color: var(--ink);
+  padding: 14px 16px; font: inherit;
+}
+.pr-sum:hover { border-color: var(--line-strong); }
+.pr-sum .ps-ic { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 10px; background: var(--soft); color: var(--muted); flex: none; }
+.pr-sum .ps-txt { display: flex; flex-direction: column; margin-right: auto; }
+.pr-sum .ps-sub { font-size: .85rem; color: var(--muted); }
+.pr-sum .ps-sub.bad { color: var(--err); }
+.pr-sum .ps-sub.good { color: var(--ok); }
+.pr-sum > svg.i:last-child { color: var(--muted); }
+
+.hint { margin: -6px 0 10px; }
+.dec-list li { padding: 0; border-top: 1px solid var(--line); }
+.dec-list li::before { display: none; }
+.dec-list li:first-child { border-top: 0; }
+details.dec > summary { margin: 0; padding: 10px 0; min-height: 48px; align-items: flex-start; gap: 10px; }
+details.dec > summary::before { content: ""; flex: none; width: 8px; height: 8px; margin-top: 8px; border-radius: 50%; background: var(--s-pr); box-shadow: 0 0 8px var(--s-pr); }
+details.dec > summary::after { margin-top: 6px; }
+details.dec .dec-txt { display: flex; flex-direction: column; gap: 2px; flex: 1; }
+details.dec .dec-h { font-weight: 600; line-height: 1.4; }
+details.dec .when { font-size: .78rem; color: var(--muted); }
+details.dec[open] > summary { margin-bottom: 0; }
+details.dec > .md { padding: 0 0 14px 18px; color: var(--ink); font-size: .95rem; }
+
+/* ===== Actions sheet =================================================== */
+dialog.sheet { padding: 8px 8px 12px; width: min(420px, calc(100vw - 32px)); }
+.sheet-head { display: flex; align-items: center; padding: 6px 6px 6px 12px; }
+.sheet-head h2 { margin: 0 auto 0 0; font-size: 1.05rem; }
+.sheet .actions { display: flex; flex-direction: column; gap: 4px; }
+.act {
+  display: flex; align-items: center; gap: 14px; width: 100%; min-height: 60px; padding: 10px 12px; text-align: left;
+  border: 1px solid transparent; border-radius: 14px; background: none; color: var(--ink); cursor: pointer;
+}
+.act > svg.i { width: 20px; height: 20px; padding: 9px; box-sizing: content-box; border-radius: 11px; background: var(--soft); color: var(--ink); }
+.act .a-txt { display: flex; flex-direction: column; }
+.act b { font-weight: 650; }
+.act .a-sub { font-size: .82rem; color: var(--muted); line-height: 1.35; }
+.act:hover:not(:disabled) { background: var(--card-2); border-color: var(--line); }
+.act:disabled { cursor: not-allowed; order: 1; }
+.act:disabled b, .act:disabled > svg.i { opacity: .45; }
+.act.rec { border-color: var(--accent-line); background: var(--accent-soft); }
+.act.rec > svg.i { background: var(--primary); color: var(--primary-ink); box-shadow: 0 0 16px rgba(46, 242, 200, .35); }
+.act.danger > svg.i { color: var(--err); background: var(--err-soft); }
+.act.busy { cursor: progress; }
+@media (max-width: 640px) {
+  dialog.sheet {
+    width: 100%; max-width: 100%; margin: auto 0 0; border-radius: 22px 22px 0 0; border-bottom: 0;
+    padding-bottom: max(12px, env(safe-area-inset-bottom)); animation: sheet-up .22s cubic-bezier(.2, .8, .2, 1);
+  }
+  dialog.sheet::before { content: ""; display: block; width: 40px; height: 4px; border-radius: 2px; background: var(--line-strong); margin: 2px auto 4px; }
+}
+@keyframes sheet-up { from { transform: translateY(40px); opacity: 0; } }
+
+/* ===== Phone tuning ==================================================== */
+@media (max-width: 899px) {
+  .layout { padding: 12px 16px 16px; }
+  .card { padding: 16px; margin-bottom: 12px; }
+}
+/* ===== Desktop: wider reading column, quieter chrome ==================== */
+@media (min-width: 900px) {
+  #task-view { max-width: 820px; }
+  .action-bar { padding: 12px; }
+}
 </style>
 </head>
 <body class="route-list">
@@ -528,59 +701,81 @@ dialog .row { display: flex; gap: 8px; justify-content: flex-end; margin-top: 10
         <a class="btn btn-ghost back-link" href="#/tasks" data-i="back">Tasks</a>
         <div id="d-state"></div>
         <div id="d-content" hidden>
-          <div class="card detail-head" id="d-head">
-            <div class="head-meta" id="d-head-meta"></div>
+          <header class="card detail-head" id="d-head">
+            <div class="head-top">
+              <a class="head-back" href="#/tasks" data-i="back" aria-label="Back to tasks"></a>
+              <span class="head-meta" id="d-head-meta"></span>
+              <span class="head-links" id="d-head-links"></span>
+            </div>
             <h2 id="d-title" tabindex="-1"></h2>
-            <div class="head-meta" id="d-head-badges"></div>
+            <div class="head-badges" id="d-head-badges"></div>
             <ol class="steps" id="d-steps"></ol>
-            <div class="head-links" id="d-head-links"></div>
-          </div>
+          </header>
           <section class="card next" id="d-next" aria-labelledby="d-next-h" hidden>
             <h2 id="d-next-h"></h2>
             <p id="d-next-text"></p>
             <div class="row" id="d-next-actions"></div>
           </section>
-          <section class="card now" id="d-now" aria-labelledby="d-now-h">
-            <div class="now-head"><h2 id="d-now-h" data-i="bolt">What Claude is doing</h2><span id="d-live"></span></div>
-            <div id="d-now-body"></div>
-          </section>
-          <section class="card" id="d-questions" aria-labelledby="d-q-h" hidden>
-            <h2 data-i="help"><span id="d-q-h">Questions</span></h2>
-            <div id="d-q-list"></div>
-          </section>
-          <section class="card" id="d-pr" aria-labelledby="d-pr-h" hidden>
-            <h2 id="d-pr-h" data-i="pr">Pull request</h2>
-            <div id="d-pr-body"></div>
-          </section>
-          <details class="card" id="d-report" hidden>
-            <summary><h2 data-i="doc">Feature report</h2></summary>
-            <div id="d-report-body"></div>
-          </details>
-          <section class="card" id="d-decisions" aria-labelledby="d-dec-h" hidden>
-            <h2 id="d-dec-h" data-i="flag">Decisions</h2>
-            <ul class="dec-list" id="d-dec-list"></ul>
-          </section>
-          <details class="card" id="d-request">
-            <summary><h2 data-i="msg">Original request</h2></summary>
-            <div class="md" id="d-request-body"></div>
-          </details>
-          <section class="card" id="d-timeline" aria-labelledby="d-tl-h">
-            <h2 id="d-tl-h" data-i="list">Timeline</h2>
-            <ol class="timeline" id="d-tl-list"></ol>
-            <p class="muted small" id="d-tl-empty" hidden>No comments yet.</p>
-          </section>
+
+          <!-- Tabs: one section of the task at a time (WAI-ARIA tabs pattern) -->
+          <div class="tabs" role="tablist" aria-label="Task sections" id="d-tabs">
+            <button type="button" role="tab" id="tab-overview" aria-controls="panel-overview" data-tab="overview">Overview</button>
+            <button type="button" role="tab" id="tab-plan" aria-controls="panel-plan" data-tab="plan"><span id="tab-plan-label">Plan</span><span class="count" id="tab-plan-count"></span></button>
+            <button type="button" role="tab" id="tab-pr" aria-controls="panel-pr" data-tab="pr">PR<span class="count" id="tab-pr-count"></span></button>
+            <button type="button" role="tab" id="tab-activity" aria-controls="panel-activity" data-tab="activity">Activity<span class="count" id="tab-activity-count"></span></button>
+          </div>
+
+          <div class="panel" role="tabpanel" id="panel-overview" aria-labelledby="tab-overview" tabindex="-1">
+            <section class="card now" id="d-now" aria-labelledby="d-now-h">
+              <div class="now-head"><h2 id="d-now-h" data-i="bolt">What Claude is doing</h2></div>
+              <div id="d-now-body"></div>
+            </section>
+            <section class="card" id="d-questions" aria-labelledby="d-q-h" hidden>
+              <h2 data-i="help"><span id="d-q-h">Questions</span></h2>
+              <div id="d-q-list"></div>
+              <details class="answered" id="d-q-done-wrap" hidden>
+                <summary><span id="d-q-done-h">Answered</span></summary>
+                <div id="d-q-done"></div>
+              </details>
+            </section>
+            <button type="button" class="card pr-sum" id="d-pr-sum" hidden></button>
+          </div>
+
+          <div class="panel" role="tabpanel" id="panel-plan" aria-labelledby="tab-plan" tabindex="-1" hidden>
+            <section class="card" id="d-decisions" aria-labelledby="d-dec-h" hidden>
+              <h2 id="d-dec-h" data-i="flag">Decisions</h2>
+              <p class="muted small hint">Tap a decision to read it in full.</p>
+              <ul class="dec-list" id="d-dec-list"></ul>
+            </section>
+            <details class="card" id="d-report" hidden>
+              <summary><h2 data-i="doc">Feature report</h2></summary>
+              <div id="d-report-body"></div>
+            </details>
+            <details class="card" id="d-request">
+              <summary><h2 data-i="msg">Original request</h2></summary>
+              <div class="md" id="d-request-body"></div>
+            </details>
+          </div>
+
+          <div class="panel" role="tabpanel" id="panel-pr" aria-labelledby="tab-pr" tabindex="-1" hidden>
+            <section class="card" id="d-pr" aria-labelledby="d-pr-h">
+              <h2 id="d-pr-h" data-i="pr">Pull request</h2>
+              <div id="d-pr-body"></div>
+            </section>
+          </div>
+
+          <div class="panel" role="tabpanel" id="panel-activity" aria-labelledby="tab-activity" tabindex="-1" hidden>
+            <section class="card" id="d-timeline" aria-labelledby="d-tl-h">
+              <h2 id="d-tl-h" data-i="list">Activity, newest first</h2>
+              <ol class="timeline" id="d-tl-list"></ol>
+              <p class="muted small" id="d-tl-empty" hidden>No comments yet.</p>
+            </section>
+          </div>
 
           <!-- Action bar: built once, never re-rendered by refreshes -->
-          <section class="action-bar" aria-label="Actions">
-            <div class="actions" role="group" aria-label="Quick actions">
-              <button type="button" class="btn" data-action="approve" data-i="approve">Approve</button>
-              <button type="button" class="btn" data-action="answer" data-i="help">Answer</button>
-              <button type="button" class="btn" data-action="raise" data-i="pr">Raise PR</button>
-              <button type="button" class="btn" data-action="status" data-i="info">Status</button>
-              <button type="button" class="btn btn-danger" data-action="stop" data-i="stop">Stop</button>
-              <button type="button" class="btn" data-action="merge" data-i="merge">Merge</button>
-            </div>
+          <section class="action-bar" aria-label="Message Claude">
             <form class="msg-row" id="msg-form" novalidate>
+              <button type="button" class="btn more-btn" id="more-btn" data-i="more" aria-label="Actions" aria-haspopup="dialog" aria-controls="actions-sheet"><span class="lbl">Actions</span></button>
               <label for="msg-text" class="vh">Message Claude</label>
               <textarea id="msg-text" placeholder="Message Claude…" rows="1" aria-describedby="msg-error"></textarea>
               <button type="submit" class="btn btn-primary" id="msg-send" data-i="send" aria-label="Send message"></button>
@@ -594,6 +789,20 @@ dialog .row { display: flex; gap: 8px; justify-content: flex-end; margin-top: 10
 </div>
 
 <!-- ===== Dialogs ===== -->
+<dialog id="actions-sheet" class="sheet" aria-labelledby="sheet-h">
+  <div class="sheet-head">
+    <h2 id="sheet-h">Actions</h2>
+    <button type="button" class="btn btn-ghost" id="sheet-close" data-i="x" aria-label="Close"></button>
+  </div>
+  <div class="actions" role="group" aria-labelledby="sheet-h">
+    <button type="button" class="act" data-action="approve" data-i="approve"><span class="a-txt"><b>Approve plan</b><span class="a-sub"></span></span></button>
+    <button type="button" class="act" data-action="answer" data-i="help"><span class="a-txt"><b>Answer a question</b><span class="a-sub"></span></span></button>
+    <button type="button" class="act" data-action="merge" data-i="merge"><span class="a-txt"><b>Merge pull request</b><span class="a-sub"></span></span></button>
+    <button type="button" class="act" data-action="raise" data-i="pr"><span class="a-txt"><b>Raise PR</b><span class="a-sub"></span></span></button>
+    <button type="button" class="act" data-action="status" data-i="info"><span class="a-txt"><b>Ask for status</b><span class="a-sub"></span></span></button>
+    <button type="button" class="act danger" data-action="stop" data-i="stop"><span class="a-txt"><b>Stop task</b><span class="a-sub"></span></span></button>
+  </div>
+</dialog>
 <dialog id="merge-dialog" aria-labelledby="merge-h">
   <form id="merge-form" novalidate>
     <h2 id="merge-h">Merge the pull request?</h2>
@@ -792,6 +1001,34 @@ dialog .row { display: flex; gap: 8px; justify-content: flex-end; margin-top: 10
   const FOOTER_RE = /(?:\n\s*(?:-{3,}|\*{3,}|_{3,})\s*)?\n*\s*_?Generated (?:by|with) \[Claude Code\]\([^)\n]*\)_?\s*$/i;
   const clean = (src) => String(src == null ? '' : src).replace(FOOTER_RE, '').trim();
   const md = (src) => el('div', { class: 'md', html: renderMarkdown(clean(src)) });
+  // Long markdown starts collapsed to a few lines with a "Show more" toggle (progressive disclosure).
+  // Decided by length, not layout, so it also works inside hidden tabs.
+  const CLAMP_AT = 420;
+  function clampMd(src, label) {
+    const body = md(src);
+    if (clean(src).length <= CLAMP_AT) return body;
+    body.classList.add('clamped');
+    const btn = el('button', { type: 'button', class: 'more-link', 'aria-expanded': 'false', text: 'Show more' });
+    btn.addEventListener('click', () => {
+      const open = body.classList.toggle('clamped') === false;
+      btn.setAttribute('aria-expanded', String(open));
+      btn.textContent = open ? 'Show less' : 'Show more';
+      if (!open) btn.closest('.card, li')?.scrollIntoView({ block: 'nearest' });
+    });
+    if (label) btn.setAttribute('aria-label', 'Show all of ' + label);
+    return el('div', { class: 'clamp-wrap' }, [body, btn]);
+  }
+  // The body without its leading **bold** headline (already shown as the summary).
+  const withoutLead = (src) => { const t = clean(src).replace(/^\s*(?:\*\*|__)(.+?)(?:\*\*|__)\s*/, ''); return t || clean(src); };
+  // One-line summary of a comment: its leading **bold** sentence, else its first sentence.
+  function headline(src) {
+    const text = clean(src).replace(/^\s+/, '');
+    const bold = /^(?:\*\*|__)(.+?)(?:\*\*|__)/.exec(text);
+    let h = bold ? bold[1] : text.split(/\n\s*\n|\n/)[0];
+    h = h.replace(/`([^`]*)`/g, '$1').replace(/\[([^\]]*)\]\([^)]*\)/g, '$1').replace(/[*_#>]/g, '').trim();
+    if (!bold) h = (/^(.{20,}?[.!?])(\s|$)/.exec(h) || [null, h])[1];
+    return h.length > 150 ? h.slice(0, 147).trimEnd() + '…' : h;
+  }
   const isHttpUrl = (u) => typeof u === 'string' && /^https?:\/\/\S+$/i.test(u);
   const extLink = (href, text, cls) => isHttpUrl(href)
     ? el('a', { href, target: '_blank', rel: 'noopener noreferrer', class: cls, text }) : null;
@@ -823,6 +1060,8 @@ dialog .row { display: flex; gap: 8px; justify-content: flex-end; margin-top: 10
     stop: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM9 9h6v6H9z',
     approve: 'M22 11.1V12a10 10 0 1 1-5.9-9.1M22 4L12 14l-3-3',
     done: 'M20 6L9 17l-5-5',
+    more: 'M5 12h.01M12 12h.01M19 12h.01',
+    chev: 'M9 18l6-6-6-6',
   };
   const SVGNS = 'http://www.w3.org/2000/svg';
   function icon(name) {
@@ -844,12 +1083,14 @@ dialog .row { display: flex; gap: 8px; justify-content: flex-end; margin-top: 10
   // ol: the list to fill; t: a task (list item or detail).
   function stepsInto(ol, t, mini) {
     const status = effStatus(t);
-    const stopped = closedEarly(t);
+    // closed early, or stopped on request: grey, at the step the label was on
+    const stopped = closedEarly(t) || status === 'stopped';
     const finished = !stopped && (status === 'done' || t.state === 'closed');
-    const idx = finished ? 6 : STEP_OF.hasOwnProperty(status) ? STEP_OF[status] : -1;
+    const at = STEP_OF.hasOwnProperty(status) ? status : t.status;
+    const idx = finished ? 6 : STEP_OF.hasOwnProperty(at) ? STEP_OF[at] : -1;
     ol.className = 'steps' + (mini ? ' mini' : '') + (status === 'blocked' ? ' blocked' : '') +
       (stopped ? ' stopped' : NEEDS[status] ? ' wait' : '');
-    ol.setAttribute('aria-label', 'Progress: ' + (finished ? 'done' : stopped ? 'closed' + (idx >= 0 ? ' at ' + STEP_NAMES[idx] : '')
+    ol.setAttribute('aria-label', 'Progress: ' + (finished ? 'done' : stopped ? (status === 'stopped' ? 'stopped' : 'closed') + (idx >= 0 ? ' at ' + STEP_NAMES[idx] : '')
       : idx >= 0 ? STEP_NAMES[idx] + ' (step ' + (idx + 1) + ' of 6)' : status === 'blocked' ? 'blocked' : 'not started'));
     ol.replaceChildren(...STEP_NAMES.map((name, i) => el('li', {
       class: i < idx ? 'done' : i === idx ? 'cur' : null,
@@ -967,7 +1208,7 @@ dialog .row { display: flex; gap: 8px; justify-content: flex-end; margin-top: 10
   const STATUS = {
     'planning': 'Planning', 'awaiting-approval': 'Awaiting approval', 'working': 'Working',
     'pr-open': 'PR open', 'fixing-review': 'Fixing review', 'ready-to-merge': 'Ready to merge',
-    'blocked': 'Blocked', 'done': 'Done',
+    'blocked': 'Blocked', 'done': 'Done', 'stopped': 'Stopped',
   };
   function statusBadge(status) {
     const known = Object.prototype.hasOwnProperty.call(STATUS, status);
@@ -1094,6 +1335,7 @@ dialog .row { display: flex; gap: 8px; justify-content: flex-end; margin-top: 10
     authed: false,
     route: { name: 'list', n: null },
     filter: 'active',
+    tab: 'overview',   // detail tab
     tasks: null, tasksError: '',
     detail: null, detailError: null,
     lastUpdated: 0, refreshError: '',
@@ -1340,7 +1582,8 @@ dialog .row { display: flex; gap: 8px; justify-content: flex-end; margin-top: 10
     state.sigs = { list: state.sigs.list };
     questionEls = new Map();
     timelineEls = new Map();
-    $('d-q-list').replaceChildren();
+    $('d-q-list').replaceChildren(); $('d-q-done').replaceChildren();
+    state.tab = 'overview';
     $('d-tl-list').replaceChildren();
     $('d-content').hidden = true;
     $('d-state').replaceChildren(el('p', { class: 'card muted', text: 'Loading task #' + n + '…' }));
@@ -1390,6 +1633,37 @@ dialog .row { display: flex; gap: 8px; justify-content: flex-end; margin-top: 10
     fn(data);
   }
 
+  /* ----- tabs (WAI-ARIA APG "tabs with manual activation"): arrows move, Enter/Space/click selects ----- */
+  const TABS = ['overview', 'plan', 'pr', 'activity'];
+  function selectTab(name, focus) {
+    if (!TABS.includes(name) || $('tab-' + name).hidden) name = 'overview';
+    state.tab = name;
+    for (const t of TABS) {
+      const on = t === name;
+      const tab = $('tab-' + t);
+      tab.setAttribute('aria-selected', String(on));
+      tab.tabIndex = on ? 0 : -1;
+      $('panel-' + t).hidden = !on;
+    }
+    if (focus) {
+      $('tab-' + name).focus({ preventScroll: true });
+      // bring the tab strip to the top of the screen so the panel starts in view
+      const top = $('d-tabs').getBoundingClientRect().top;
+      if (top < 0 || top > window.innerHeight * 0.6) $('d-tabs').scrollIntoView({ block: 'start', behavior: reduceMotion.matches ? 'auto' : 'smooth' });
+    }
+  }
+  $('d-tabs').addEventListener('click', (e) => { const b = e.target.closest('[role="tab"]'); if (b) selectTab(b.dataset.tab, true); });
+  $('d-tabs').addEventListener('keydown', (e) => {
+    const vis = TABS.filter((t) => !$('tab-' + t).hidden);
+    const i = vis.indexOf(document.activeElement && document.activeElement.dataset.tab);
+    if (i < 0) return;
+    const go = { ArrowRight: i + 1, ArrowLeft: i - 1, Home: 0, End: vis.length - 1 }[e.key];
+    if (go === undefined) return;
+    e.preventDefault();
+    $('tab-' + vis[(go + vis.length) % vis.length]).focus();
+  });
+  $('d-pr-sum').addEventListener('click', () => selectTab('pr', true));
+
   function renderDetail(d) {
     const first = $('d-content').hidden;
     if (focusTitle) {
@@ -1406,18 +1680,24 @@ dialog .row { display: flex; gap: 8px; justify-content: flex-end; margin-top: 10
 
     const sent = sentFor(d.number);
     section('head', [d.number, d.title, d.status, d.status_said, d.state, d.url, d.pr && [d.pr.number, d.pr.url, d.pr.state, d.pr.draft], d.created_at, sent && sent.session], () => {
-      $('d-head-meta').replaceChildren(el('span', { class: 'muted small' }, ['#' + d.number + (d.state === 'closed' ? ' · closed' : '') + ' · opened ', timeEl(d.created_at)]));
+      $('d-head-meta').replaceChildren(el('span', { class: 'num', text: '#' + d.number }), (d.state === 'closed' ? ' · closed' : '') + ' · opened ', timeEl(d.created_at));
       $('d-title').textContent = d.title || '(untitled)';
       const lag = d.status_said && d.status && d.status_said !== d.status
         ? el('span', { class: 'lag', title: 'The GitHub label hasn\'t caught up with Claude\'s latest status update.', text: 'label: ' + (STATUS[d.status] || d.status) }) : null;
-      $('d-head-badges').replaceChildren(...[taskBadge(d), prChip(d.pr), lag].filter(Boolean));
+      $('d-head-badges').replaceChildren(...[taskBadge(d), el('span', { id: 'd-live' }), lag].filter(Boolean));
       stepsInto($('d-steps'), d, false);
-      const linkBtn = (href, text) => { const a = extLink(href, text, 'btn'); if (a) a.append(icon('ext')); return a; };
+      // small link chips; aria-label carries the full name, "opens in a new tab" is implied by the icon
+      const linkChip = (href, text, label) => {
+        const a = extLink(href, text, 'link-chip');
+        if (a) { a.append(icon('ext')); a.setAttribute('aria-label', label + ' (opens in a new tab)'); }
+        return a;
+      };
       $('d-head-links').replaceChildren(...[
-        linkBtn(d.url, 'Issue #' + d.number),
-        d.pr ? linkBtn(d.pr.url, 'PR #' + d.pr.number) : null,
-        sent && sent.session ? linkBtn(sent.session, 'Claude session') : null,
+        linkChip(d.url, 'Issue', 'Issue #' + d.number + ' on GitHub'),
+        d.pr ? linkChip(d.pr.url, 'PR', 'PR #' + d.pr.number + ' on GitHub') : null,
+        sent && sent.session ? linkChip(sent.session, 'Session', 'Session in Claude') : null,
       ].filter(Boolean));
+      state.sigs.now = null; // #d-live was rebuilt; let the now section refill it
     });
 
     const nx = nextStep(d);
@@ -1431,6 +1711,7 @@ dialog .row { display: flex; gap: 8px; justify-content: flex-end; margin-top: 10
         b.addEventListener('click', () => {
           if (a === 'session') { window.open(sent.session, '_blank', 'noopener'); return; }
           if (a === 'message') { const ta = $('msg-text'); ta.scrollIntoView({ block: 'center', behavior: reduceMotion.matches ? 'auto' : 'smooth' }); ta.focus({ preventScroll: true }); }
+          else if (a === 'plan') selectTab('plan', true);
           else actionBtn(a).click();
         });
         return b;
@@ -1440,7 +1721,7 @@ dialog .row { display: flex; gap: 8px; justify-content: flex-end; margin-top: 10
     });
 
     const live = liveness(d);
-    section('now', [d.status_text, d.status_updated_at, live, activityAt(d)], () => {
+    section('now', [d.status_text, d.status_updated_at, live, activityAt(d), d.state], () => {
       $('d-now').classList.toggle('live', live === 'live');
       $('d-live').replaceChildren(...[livePill(d, live)].filter(Boolean));
       if (!d.status_text) {
@@ -1448,19 +1729,28 @@ dialog .row { display: flex; gap: 8px; justify-content: flex-end; margin-top: 10
           ? 'No status update was posted for this task.' : 'Claude hasn\'t posted a status update yet. It usually does within a few minutes of starting.' }));
         return;
       }
+      // Show the two lines that matter (current step, next step); fold the rest away.
       const st = parseStatus(d.status_text);
       const take = (re) => { const i = st.fields.findIndex(([k]) => re.test(k)); return i < 0 ? null : st.fields.splice(i, 1)[0][1]; };
       const current = take(/^current( step)?$/i);
+      const next = take(/^next( step)?$/i);
       const kids = [];
-      if (st.said) kids.push(el('div', { class: 'said', text: st.said.charAt(0).toUpperCase() + st.said.slice(1) }));
-      if (current) kids.push(el('div', { class: 'step' }, md(current)));
-      if (st.fields.length) {
+      // the badge already shows a recognised status; only show the agent's words when they add something
+      if (st.said && !d.status_said) kids.push(el('div', { class: 'said', text: st.said.charAt(0).toUpperCase() + st.said.slice(1) }));
+      const cap = (t) => t.charAt(0).toUpperCase() + t.slice(1);
+      if (current) kids.push(el('div', { class: 'step' }, md(cap(current))));
+      if (next) kids.push(el('div', { class: 'then' }, [el('span', { class: 'then-k', text: 'Next' }), md(cap(next))]));
+      if (!kids.length && !st.fields.length) kids.push(clampMd(d.status_text, 'the status update'));
+      const extra = st.fields.length + (st.rest ? 1 : 0);
+      if (extra && (kids.length || st.fields.length)) {
         const dl = el('dl', { class: 'fields' });
         st.fields.forEach(([k, v]) => dl.append(el('div', null, [el('dt', { text: k }), el('dd', null, md(v))])));
-        kids.push(dl);
+        const more = el('details', { class: 'more' }, [
+          el('summary', null, [st.fields.length ? st.fields.map(([k]) => k).slice(0, 3).join(' · ') + (st.fields.length > 3 ? ' …' : '') : 'More detail']),
+          st.fields.length ? dl : null, st.rest ? md(st.rest) : null,
+        ].filter(Boolean));
+        kids.push(more);
       }
-      if (st.rest) kids.push(md(st.rest));
-      if (!kids.length) kids.push(md(d.status_text));
       kids.push(el('div', { class: 'updated-line' }, [timeEl(d.status_updated_at, 'Status updated ')]));
       $('d-now-body').replaceChildren(...kids);
     });
@@ -1468,8 +1758,20 @@ dialog .row { display: flex; gap: 8px; justify-content: flex-end; margin-top: 10
     renderQuestions(questions, d);
 
     section('pr', d.pr || null, (pr) => {
-      $('d-pr').hidden = !pr;
+      $('tab-pr').hidden = !pr;
+      if (!pr && state.tab === 'pr') selectTab('overview', false);
       if (pr) $('d-pr-body').replaceChildren(...prCard(pr));
+      $('d-pr-sum').hidden = !pr;
+      if (pr) {
+        const f = prFacts(pr);
+        $('d-pr-sum').replaceChildren(
+          el('span', { class: 'ps-ic', 'aria-hidden': 'true' }, icon('pr')),
+          el('span', { class: 'ps-txt' }, [el('b', { text: 'Pull request #' + pr.number }), el('span', { class: 'ps-sub ' + f.tone, text: f.line })]),
+          icon('chev'));
+        $('d-pr-sum').setAttribute('aria-label', 'Pull request #' + pr.number + ': ' + f.line + '. Open the PR tab.');
+        $('tab-pr-count').textContent = f.tone === 'bad' ? '!' : '';
+        $('tab-pr-count').className = 'count' + (f.tone === 'bad' ? ' bad' : '');
+      }
     });
 
     section('report', d.report || null, (rep) => {
@@ -1480,16 +1782,22 @@ dialog .row { display: flex; gap: 8px; justify-content: flex-end; margin-top: 10
 
     section('decisions', decisions, (list) => {
       $('d-decisions').hidden = !list.length;
-      $('d-dec-list').replaceChildren(...list.map((x) => el('li', null, [
-        md(x.body), el('div', { class: 'when' }, [timeEl(x.created_at), x.author ? ' · ' + x.author : '']),
-      ])));
+      $('d-dec-list').replaceChildren(...list.slice().reverse().map((x) => el('li', null, el('details', { class: 'dec' }, [
+        el('summary', null, el('span', { class: 'dec-txt' }, [el('span', { class: 'dec-h', text: headline(x.body) }), el('span', { class: 'when' }, [timeEl(x.created_at)])])),
+        md(withoutLead(x.body)),
+      ]))));
+      $('tab-plan-count').textContent = list.length ? String(list.length) : '';
     });
 
     section('request', d.body || '', (b) => {
       $('d-request-body').replaceChildren(b ? md(b) : el('p', { class: 'muted', text: 'No description.' }));
     });
 
-    renderTimeline(d.number, timeline, first);
+    renderTimeline(d.number, timeline.slice().reverse(), first);
+    $('tab-activity-count').textContent = timeline.length ? String(timeline.length) : '';
+    // "Plan" while there is a plan to read; "Details" once the work is under way
+    $('tab-plan-label').textContent = ['planning', 'awaiting-approval'].includes(effStatus(d)) ? 'Plan' : 'Details';
+    if (first) selectTab(state.tab || 'overview', false);
     updateActions();
   }
 
@@ -1516,13 +1824,18 @@ dialog .row { display: flex; gap: 8px; justify-content: flex-end; margin-top: 10
         text: 'Sent ', since: pending.at, after: '. Claude picks it up on its next run; this page updates as soon as it posts.',
         actions: withSession([]) };
     }
+    if (status === 'stopped') {
+      return { calm: true, icon: 'stop', title: 'Claude stopped',
+        text: 'Work stopped on request' + (open ? ' with a question still open' : '') + '. Send a new instruction to resume.',
+        actions: [['message', 'Send an instruction']] };
+    }
     if (open) {
       return { icon: 'help', title: open === 1 ? 'Claude has a question for you' : 'Claude has ' + open + ' questions for you',
         text: 'Answer below so Claude can carry on.', actions: [['answer', 'Answer now']] };
     }
     if (status === 'awaiting-approval') {
       return { icon: 'approve', title: 'Claude is waiting for your approval',
-        text: 'Read the plan below, then approve it or tell Claude what to change.', actions: [['approve', 'Approve plan'], ['message', 'Ask for changes']] };
+        text: 'Check the plan, then approve it or write below what to change.', actions: [['approve', 'Approve plan'], ['plan', 'Read the plan']] };
     }
     if (status === 'ready-to-merge' && prOpen) {
       return { icon: 'merge', title: 'Ready to merge',
@@ -1532,12 +1845,13 @@ dialog .row { display: flex; gap: 8px; justify-content: flex-end; margin-top: 10
       return { icon: 'alert', title: 'Claude is blocked', text: 'Read the latest status and tell Claude what it needs.', actions: [['message', 'Message Claude']] };
     }
     if (live === 'live') {
-      return { calm: true, live: true, icon: 'bolt', title: 'Claude is ' + (STATUS[status] || 'working').toLowerCase() + ' right now',
-        text: 'Last activity ', since: activityAt(d), after: '. Nothing needed from you; this page refreshes every 10 seconds.', actions: [] };
+      const DOING = { 'planning': 'planning', 'working': 'building', 'pr-open': 'on the pull request', 'fixing-review': 'fixing review comments' };
+      return { calm: true, live: true, icon: 'bolt', title: 'Claude is ' + (DOING[status] || 'working') + ' right now',
+        text: 'Nothing needed from you. Last activity ', since: activityAt(d), after: '.', actions: [] };
     }
     if (live === 'quiet') {
       return { calm: true, icon: 'clock', title: 'No update from Claude for a while',
-        text: 'Last activity ', since: activityAt(d), after: '. Its run may have ended. Ask for a status update to wake it up.',
+        text: 'Last activity ', since: activityAt(d), after: '. Its run may have ended; asking for status wakes it up.',
         actions: [['status', 'Ask for status']] };
     }
     if (!status && d.pr && d.pr.state === 'merged') {
@@ -1552,6 +1866,23 @@ dialog .row { display: flex; gap: 8px; justify-content: flex-end; margin-top: 10
     }
     return { calm: true, icon: 'clock', title: 'Nothing needed from you right now',
       text: 'This page refreshes every 10 seconds while it is open.', actions: [] };
+  }
+
+  // One line for the PR summary row: the most important problem first.
+  function prFacts(pr) {
+    const checks = pr.checks || {};
+    const failed = (checks.failed || []).length, pend = (checks.pending || []).length, passed = (checks.passed || []).length;
+    const cr = pr.coderabbit || {};
+    if (pr.state === 'merged') return { line: 'Merged', tone: 'good' };
+    if (pr.state === 'closed') return { line: 'Closed without merging', tone: '' };
+    const parts = [];
+    if (failed) parts.push(failed + ' failing check' + (failed === 1 ? '' : 's'));
+    if (cr.state === 'changes_requested') parts.push('changes requested');
+    if (pr.mergeable === false) parts.push(pr.mergeable_state === 'dirty' ? 'merge conflicts' : 'not mergeable');
+    if (parts.length) return { line: parts.join(' · '), tone: 'bad' };
+    if (pend) return { line: pend + ' check' + (pend === 1 ? '' : 's') + ' running', tone: '' };
+    if (pr.draft) return { line: 'Draft', tone: '' };
+    return { line: passed ? 'All checks passed' + (cr.state === 'approved' ? ' · approved' : '') : 'Open', tone: passed ? 'good' : '' };
   }
 
   function prCard(pr) {
@@ -1575,16 +1906,19 @@ dialog .row { display: flex; gap: 8px; justify-content: flex-end; margin-top: 10
     };
     const dl = el('dl', { class: 'kv' });
     rows.forEach(([k, v]) => dl.append(el('div', { class: tone[k] || null }, [el('dt', { text: k }), el('dd', { text: v })])));
-    const items = [].concat(
-      failed.map((n) => [n, 'fail', 'x', 'failed']),
-      pend.map((n) => [n, 'pend', 'clock', 'pending']),
-      passed.map((n) => [n, 'pass', 'check', 'passed']));
-    const list = items.length ? el('ul', { class: 'check-list', 'aria-label': 'Checks' }, items.map(([name, cls, ic, word]) =>
-      el('li', null, [el('span', { class: 'ic ' + cls, 'aria-hidden': 'true' }, icon(ic)), el('span', null, [name, el('span', { class: 'vh', text: ' — ' + word })])]))) : null;
+    const row = ([name, cls, ic, word]) =>
+      el('li', null, [el('span', { class: 'ic ' + cls, 'aria-hidden': 'true' }, icon(ic)), el('span', null, [name, el('span', { class: 'vh', text: ' — ' + word })])]);
+    // failing and running checks are shown; passing ones are folded away
+    const top = [].concat(failed.map((n) => [n, 'fail', 'x', 'failed']), pend.map((n) => [n, 'pend', 'clock', 'pending']));
+    const ok = passed.map((n) => [n, 'pass', 'check', 'passed']);
+    const list = top.length ? el('ul', { class: 'check-list', 'aria-label': 'Failing and running checks' }, top.map(row)) : null;
+    const okList = ok.length ? el('details', { class: 'more' }, [
+      el('summary', null, [ok.length + ' passing check' + (ok.length === 1 ? '' : 's')]),
+      el('ul', { class: 'check-list', 'aria-label': 'Passing checks' }, ok.map(row))]) : null;
     const title = extLink(pr.url, pr.title || 'PR #' + pr.number);
     return [
       el('div', { class: 'pr-row' }, [prChip(pr), title]),
-      dl, list,
+      dl, list, okList,
     ].filter(Boolean);
   }
   function mergeText(pr) {
@@ -1600,27 +1934,51 @@ dialog .row { display: flex; gap: 8px; justify-content: flex-end; margin-top: 10
   /* ----- questions: keyed so answer drafts and focus survive refreshes ----- */
   // q.answered comes from GitHub; "sent" means this device sent an answer Claude hasn't acted on yet.
   const qState = (q, d) => (q.answered ? 'answered' : answeredHere(d, q) ? 'sent' : 'open');
+  // Open questions (and answers sent from here) are shown; answered ones fold into "Answered (n)".
+  // A long open question shows its headline and the actual ask; Claude's reasoning folds away.
+  function askOf(src) {
+    const paras = clean(src).split(/\n\s*\n/);
+    const p = paras.find((x) => /^\s*(?:\*\*|__)?\s*(question|questions|ask)\s*:?\s*(?:\*\*|__)?\s*:?/i.test(x));
+    return p ? p.trim() : null;
+  }
+  function qBody(q, qs) {
+    if (qs !== 'open' || clean(q.body).length <= CLAMP_AT) return qs === 'open' ? md(q.body) : clampMd(q.body, 'the question');
+    const ask = askOf(q.body);
+    const head = headline(q.body);
+    const full = el('details', { class: 'more reason' }, [el('summary', null, ['Read Claude\'s full note']), md(q.body)]);
+    return el('div', null, [
+      el('p', { class: 'q-head', text: head }),
+      ask && ask.indexOf(head) < 0 ? el('div', { class: 'q-ask' }, md(ask)) : null,
+      full,
+    ].filter(Boolean));
+  }
   function renderQuestions(questions, d) {
-    const list = $('d-q-list');
     const ids = new Set(questions.map((q) => String(q.id)));
     for (const [id, rec] of questionEls) if (!ids.has(id)) { rec.el.remove(); questionEls.delete(id); }
-    let prev = null;
-    for (const q of questions) {
+    const prevIn = new Map();
+    let done = 0;
+    for (const q of questions.slice().reverse()) { // newest first
       const id = String(q.id);
       let rec = questionEls.get(id);
-      const answered = qState(q, d);
-      if (rec && rec.answered !== answered) { rec.el.remove(); questionEls.delete(id); rec = null; }
-      if (!rec) { rec = { el: buildQuestion(q, answered, d), answered, body: q.body }; questionEls.set(id, rec); }
-      else if (rec.body !== q.body) { rec.el.querySelector('.q-body').replaceChildren(md(q.body)); rec.body = q.body; }
+      const qs = qState(q, d);
+      if (rec && rec.answered !== qs) { rec.el.remove(); questionEls.delete(id); rec = null; }
+      if (!rec) { rec = { el: buildQuestion(q, qs, d), answered: qs, body: q.body }; questionEls.set(id, rec); }
+      else if (rec.body !== q.body) { rec.el.querySelector('.q-body').replaceChildren(qBody(q, qs)); rec.body = q.body; }
+      const list = qs === 'answered' ? $('d-q-done') : $('d-q-list');
+      if (qs === 'answered') done++;
+      const prev = prevIn.get(list) || null;
       if ((prev ? prev.nextElementSibling : list.firstElementChild) !== rec.el) {
         if (prev) prev.after(rec.el); else list.prepend(rec.el);
       }
-      prev = rec.el;
+      prevIn.set(list, rec.el);
     }
     const open = questions.filter((q) => qState(q, d) === 'open').length;
     $('d-questions').hidden = !questions.length;
     $('d-questions').classList.toggle('attention', open > 0);
-    $('d-q-h').textContent = open ? 'Questions — ' + open + ' need' + (open === 1 ? 's' : '') + ' an answer' : 'Questions';
+    $('d-q-h').textContent = open ? (open === 1 ? 'Claude asks' : open + ' questions need an answer') : 'Questions';
+    $('d-q-done-wrap').hidden = !done;
+    $('d-q-done-h').textContent = done + ' answered question' + (done === 1 ? '' : 's');
+    $('d-q-list').hidden = done === questions.length;
   }
 
   function buildQuestion(q, qs, d) {
@@ -1631,7 +1989,7 @@ dialog .row { display: flex; gap: 8px; justify-content: flex-end; margin-top: 10
           : el('span', { class: 'chip k-question', text: qs === 'answered' ? 'Answered' : 'Needs answer' }),
         el('span', null, [q.author ? q.author + ' · ' : '', timeEl(q.created_at)]),
       ]),
-      el('div', { class: 'q-body' }, md(q.body)),
+      el('div', { class: 'q-body' }, qBody(q, qs)),
     ]);
     if (qs === 'open') {
       const tid = 'q-answer-' + q.id;
@@ -1682,7 +2040,7 @@ dialog .row { display: flex; gap: 8px; justify-content: flex-end; margin-top: 10
             kind ? el('span', { class: 'chip k-' + kind, text: kind }) : null,
             c.updated_at && c.created_at && c.updated_at !== c.created_at ? el('span', { text: 'edited' }) : null,
           ]),
-          md(c.body));
+          clampMd(c.body, 'this comment'));
         rec.key = key;
       }
       if ((prev ? prev.nextElementSibling : list.firstElementChild) !== rec.el) {
@@ -1707,7 +2065,7 @@ dialog .row { display: flex; gap: 8px; justify-content: flex-end; margin-top: 10
       answer: qs.some((q) => !q.answered),
       raise: (effStatus(d) === 'working' || effStatus(d) === 'blocked') && !prOpen,
       status: true,
-      stop: effStatus(d) !== 'done' && d.state === 'open',
+      stop: !['done', 'stopped'].includes(effStatus(d)) && d.state === 'open',
       merge: effStatus(d) === 'ready-to-merge' && prOpen,
     };
   }
@@ -1715,7 +2073,7 @@ dialog .row { display: flex; gap: 8px; justify-content: flex-end; margin-top: 10
     approve: 'Available when the plan is awaiting approval',
     answer: 'No unanswered questions',
     raise: 'Available while working or blocked, with no open PR',
-    stop: 'The task is already done or closed',
+    stop: 'The task is already done, stopped or closed',
     merge: 'Available when ready to merge and the PR is open',
   };
 
@@ -1724,13 +2082,15 @@ dialog .row { display: flex; gap: 8px; justify-content: flex-end; margin-top: 10
     const nx = state.detail ? nextStep(state.detail) : null;
     const rec = nx && nx.actions.length ? nx.actions[0][0] : null;
     document.querySelectorAll('.actions [data-action]').forEach((b) =>
-      b.classList.toggle('btn-primary', b.dataset.action === rec && !!av[rec]));
+      b.classList.toggle('rec', b.dataset.action === rec && !!av[rec]));
     for (const a of ['approve', 'answer', 'raise', 'status', 'stop', 'merge']) {
       const b = actionBtn(a);
       const on = !!av[a];
       b.disabled = sending || !on;
-      b.title = !on && WHY[a] ? WHY[a] : '';
+      const sub = b.querySelector('.a-sub');
+      if (sub) sub.textContent = on ? (a === rec ? 'Suggested now · ' : '') + DESC[a] : WHY[a] || '';
     }
+    $('more-btn').classList.toggle('has-rec', !!(rec && av[rec]));
     $('msg-send').disabled = sending || !state.detail;
     $('approve-send').disabled = sending || !av.approve;
     document.querySelectorAll('.q-form [data-send]').forEach((b) => { b.disabled = sending; });
@@ -1738,10 +2098,34 @@ dialog .row { display: flex; gap: 8px; justify-content: flex-end; margin-top: 10
     if (!av.approve && $('approve-dialog').open) $('approve-dialog').close();
   }
 
+  const DESC = {
+    approve: 'Let Claude start building, with optional notes',
+    answer: 'Reply to Claude\'s open question',
+    raise: 'Ask Claude to open a pull request now',
+    status: 'Ask Claude to post a fresh status update',
+    stop: 'Claude stops working on this task',
+    merge: 'Claude merges the PR after you confirm',
+  };
+
+  // Actions sheet: a bottom sheet on phones, a small dialog on desktop.
+  const sheet = $('actions-sheet');
+  $('more-btn').addEventListener('click', () => {
+    updateActions();
+    sheet.showModal();
+    (sheet.querySelector('.act.rec:not(:disabled)') || sheet.querySelector('.act:not(:disabled)') || $('sheet-close')).focus();
+  });
+  $('sheet-close').addEventListener('click', () => sheet.close());
+  sheet.addEventListener('click', (e) => { if (e.target === sheet) sheet.close(); }); // tap on the backdrop
+  sheet.addEventListener('close', () => {
+    const f = document.activeElement;
+    if (!document.querySelector('dialog[open]') && (!f || f === document.body || sheet.contains(f))) $('more-btn').focus({ preventScroll: true });
+  });
+
   const SIMPLE = { raise: 'Raise PR', status: 'Status' };
   document.querySelectorAll('.actions [data-action]').forEach((b) => b.addEventListener('click', () => {
     const a = b.dataset.action;
     const n = state.route.n;
+    if (sheet.open) sheet.close();
     if (SIMPLE[a]) { fire(n, SIMPLE[a], b); return; }
     if (a === 'approve') {
       $('approve-dialog').showModal();
@@ -1749,6 +2133,7 @@ dialog .row { display: flex; gap: 8px; justify-content: flex-end; margin-top: 10
       return;
     }
     if (a === 'answer') {
+      selectTab('overview', false);
       const ta = document.querySelector('#d-q-list .q-answer');
       if (ta) { ta.scrollIntoView({ block: 'center', behavior: reduceMotion.matches ? 'auto' : 'smooth' }); ta.focus({ preventScroll: true }); }
       return;
