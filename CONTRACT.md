@@ -263,15 +263,15 @@ Session required. `:n` must match `^\d{1,7}$` else 400 `{"error":"Task number mu
 
 | Status | Label | Colour (light / dark text-on-tint) |
 | --- | --- | --- |
-| `planning` | Planning | blue `#2563eb` |
-| `awaiting-approval` | Awaiting approval | amber `#b45309` |
-| `working` | Working | violet `#7c3aed` |
-| `pr-open` | PR open | teal `#0f766e` |
-| `fixing-review` | Fixing review | orange `#c2410c` |
-| `ready-to-merge` | Ready to merge | green `#15803d` |
-| `blocked` | Blocked | red `#b91c1c` |
-| `done` | Done | slate `#475569` |
-| `null` | No status | slate `#64748b` |
+| `planning` | Planning | blue `#0b5cad` |
+| `awaiting-approval` | Awaiting approval | amber `#7a5100` |
+| `working` | Working | violet `#5b3fd1` |
+| `pr-open` | PR open | teal `#0c6b77` |
+| `fixing-review` | Fixing review | orange `#a83d0c` |
+| `ready-to-merge` | Ready to merge | green `#137a52` |
+| `blocked` | Blocked | red `#b42318` |
+| `done` | Done | slate `#4b5563` |
+| `null` | No status | slate `#5b6470` (outlined) |
 
 Badges use a pale tint background of the colour with the colour as text (lighter shades in dark
 mode); contrast ≥ 4.5:1.
@@ -303,3 +303,11 @@ mode); contrast ≥ 4.5:1.
 - Body cap 20 KB → 413 `{"error":"Body too large"}`.
 - `vercel.json` carries the same headers with the same hashes; `npm run csp` rewrites them and a
   test fails if they are stale.
+
+## Progress and "needs you" (frontend)
+
+Progress steps: Plan (`planning`) → Approve (`awaiting-approval`) → Build (`working`) →
+Review (`pr-open`, `fixing-review`) → Merge (`ready-to-merge`) → Done (`done` or closed).
+`blocked` shows no current step, in red. A task "needs you" when it is open and its status is
+`awaiting-approval`, `ready-to-merge` or `blocked`; the detail page also counts unanswered
+questions, and the matching action is highlighted in the action bar.
