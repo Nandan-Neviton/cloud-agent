@@ -106,8 +106,11 @@ updated `vercel.json` (a test fails if you forget).
   `claude:done`.
 - Comments are classified by an HTML marker at the start of the body:
   `<!-- claude-status -->` (one status comment, edited in place),
-  `<!-- claude-decision -->`, `<!-- claude-question -->` (answered once someone else comments
-  after it, or it contains `<!-- answered -->`), and `<!-- claude-report -->`.
+  `<!-- claude-decision -->`, `<!-- claude-question -->` (answered once any later non-question
+  comment exists, or it contains `<!-- answered -->`), and `<!-- claude-report -->`.
+  An unmarked comment starting with `Status:` also counts as a status update.
+- The console trusts the agent's own `**Status:** …` line over the label when they differ, and
+  marks an active task "Quiet" after 20 minutes without any issue or comment activity.
 - The linked PR comes from the issue timeline (cross-references) or a PR whose title/body
   mentions `#<issue>`.
 - Messages to Claude look like:

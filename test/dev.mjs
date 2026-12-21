@@ -13,7 +13,7 @@ const FIRE_TOKEN = 'dev-fire-token';
 const GITHUB_TOKEN = 'dev-github-token';
 
 const claude = await startStub({ token: FIRE_TOKEN });
-const github = await startGithubStub({ token: GITHUB_TOKEN });
+const github = await startGithubStub({ token: GITHUB_TOKEN, live: true });
 
 // Print each message the console sends to "Claude".
 let shown = 0;

@@ -45,11 +45,15 @@ test('list: only [claude] issues; PRs and other issues skipped; open first, then
 
 test('list: titles stripped of [claude], status from labels, urls and states', () => {
   const by = Object.fromEntries(list.map((t) => [t.number, t]));
-  assert.deepEqual(by[42], {
+  const { status_said, activity_at, ...rest42 } = by[42];
+  assert.deepEqual(rest42, {
     number: 42, title: 'Add export button', state: 'open', status: 'pr-open',
     updated_at: '2026-12-21T09:58:00Z', url: `${WEB}/issues/42`,
     pr: { number: 45, state: 'open', draft: false, url: `${WEB}/pull/45` },
   });
+  assert.match(activity_at, ISO, 'activity_at is a timestamp');
+  assert.ok(activity_at >= by[42].updated_at, 'activity_at is the latest of issue and comments');
+  assert.equal(by[30].status_said, null, 'closed tasks: comments not read');
   assert.equal(by[40].title, 'Fix login redirect', '"[Claude]   " prefix, case-insensitive');
   assert.equal(by[41].title, 'Dark mode');
   assert.equal(by[39].status, null, 'no claude:* label → null');
@@ -71,11 +75,14 @@ test('list: PR linking by "#<n>" token, preferring open PRs', () => {
   assert.equal(by[29].pr, null);
 });
 
-test('list: one pulls call, no per-issue calls', () => {
+test('list: one pulls call; per-issue calls only for open tasks\' comments', () => {
   const paths = github.requests.map((q) => q.path);
   assert.ok(paths.includes(`/repos/${REPO}/pulls`), 'pulls list not fetched');
   const perIssue = paths.filter((p) => /\/issues\/\d+/.test(p) || /\/pulls\/\d+/.test(p));
-  assert.deepEqual(perIssue, [], 'list made per-issue calls');
+  assert.ok(perIssue.every((p) => /^\/repos\/[^/]+\/[^/]+\/issues\/\d+\/comments$/.test(p)), `unexpected: ${perIssue.join(', ')}`);
+  const numbers = new Set(perIssue.map((p) => Number(p.split('/')[5])));
+  const open = list.filter((t) => t.state === 'open').map((t) => t.number);
+  assert.deepEqual([...numbers].sort(), [...open].sort(), 'comments read for exactly the open tasks');
   const pulls = github.requests.find((q) => q.path === `/repos/${REPO}/pulls`);
   assert.equal(pulls.query.state, 'all');
 });
@@ -389,4 +396,37 @@ test('GITHUB_REPO is trimmed and must be owner/name', async () => {
   r = await get(bad, '/api/tasks', c);
   assert.equal(r.status, 500, show(r));
   assert.equal(r.json?.error, 'Server not configured: GITHUB_REPO must be owner/name');
+});
+
+test('statusSaid reads the agent\'s own status line', async () => {
+  const { statusSaid } = await import('../lib/github.js');
+  assert.equal(statusSaid('**Status:** awaiting approval (blocked on questions)\n- Current step: x'), 'awaiting-approval');
+  assert.equal(statusSaid('**Status:** planning'), 'planning');
+  assert.equal(statusSaid('Status: ready to merge'), 'ready-to-merge');
+  assert.equal(statusSaid('Status: PR open, waiting for CI'), 'pr-open');
+  assert.equal(statusSaid('Status: work pushed to `x`, PR #74 opened'), null, 'unknown wording → null');
+  assert.equal(statusSaid('Just a comment'), null);
+});
+
+test('plain "Status:" comments count as status when there is no marked one', async () => {
+  const { buildTimeline } = await import('../lib/github.js');
+  const c = (id, body, t) => ({ id, body, user: { login: 'same-user' }, created_at: t, updated_at: t });
+  let r = buildTimeline([c(1, 'Status: work pushed, PR #74 opened.', '2026-01-01T00:00:00Z'), c(2, 'hello', '2026-01-01T01:00:00Z')]);
+  assert.equal(r.status_text, 'Status: work pushed, PR #74 opened.');
+  assert.equal(r.timeline[0].kind, 'status');
+  assert.equal(r.activity_at, '2026-01-01T01:00:00Z');
+  r = buildTimeline([c(1, '<!-- claude-status -->\n**Status:** working', '2026-01-01T00:00:00Z'), c(2, 'Status: newer plain', '2026-01-01T02:00:00Z')]);
+  assert.equal(r.status_text, '**Status:** working', 'a marked status comment wins');
+  assert.equal(r.status_said, 'working');
+});
+
+test('a question is answered once the conversation moves on, whoever posts', async () => {
+  const { buildTimeline } = await import('../lib/github.js');
+  const c = (id, body, t) => ({ id, body, user: { login: 'same-user' }, created_at: t, updated_at: t });
+  const q = c(1, '<!-- claude-question -->\nWhich screen?', '2026-01-01T00:00:00Z');
+  assert.equal(buildTimeline([q]).questions[0].answered, false);
+  assert.equal(buildTimeline([q, c(2, '<!-- claude-question -->\nAnother?', '2026-01-01T01:00:00Z')]).questions[0].answered, false,
+    'a second question is not an answer');
+  assert.equal(buildTimeline([q, c(3, 'The Plants screen.', '2026-01-01T01:00:00Z')]).questions[0].answered, true,
+    'same author still counts (the agent posts as the owner)');
 });
