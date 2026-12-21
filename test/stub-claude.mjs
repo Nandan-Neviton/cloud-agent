@@ -1,6 +1,7 @@
 // Local stand-in for the Claude Code scheduled-task fire endpoint.
 // Usage: import { startStub } from './stub-claude.mjs'
 //   or:  node test/stub-claude.mjs   (listens on PORT or a free port and prints its URL)
+// It accepts any path, so tests can use a URL with a secret-looking path and check it never leaks.
 import http from 'node:http';
 import { pathToFileURL } from 'node:url';
 
@@ -18,9 +19,11 @@ function send(res, status, body) {
 
 const fail = (res, status, message) => send(res, status, { error: { message } });
 
-export function startStub({ port = 0, token = 'tok_SMOKE_secret_123' } = {}) {
-  const requests = []; // { headers, body } for each request received
-  let mode = 'ok'; // 'ok' | 'fail' | 'text500' (non-JSON 500) | 'echo' (500 echoing the token) | 'nourl'
+export function startStub({ port = 0, token = 'tok_SMOKE_secret_123', path = '/fire' } = {}) {
+  const requests = []; // { method, path, headers, body } for each request received
+  // 'ok' | 'fail' (500 with message) | 'text500' (non-JSON 500) | 'echo' (500 echoing the token)
+  // | 'nourl' (200 without claude_code_session_url) | 'slow' (never answers in time)
+  let mode = 'ok';
 
   const server = http.createServer((req, res) => {
     let raw = '';
@@ -28,7 +31,7 @@ export function startStub({ port = 0, token = 'tok_SMOKE_secret_123' } = {}) {
     req.on('end', () => {
       let body = null;
       try { body = JSON.parse(raw); } catch {}
-      requests.push({ method: req.method, headers: req.headers, body });
+      requests.push({ method: req.method, path: req.url, headers: req.headers, body });
 
       if (req.method !== 'POST') return fail(res, 405, 'Use POST');
       if (req.headers.authorization !== `Bearer ${token}`) return fail(res, 401, 'Bad token');
@@ -43,6 +46,7 @@ export function startStub({ port = 0, token = 'tok_SMOKE_secret_123' } = {}) {
       if (mode === 'echo') return fail(res, 500, `bad token ${token}`);
       if (mode === 'text500') { res.writeHead(500, { 'Content-Type': 'text/plain' }); return res.end('oops'); }
       if (mode === 'nourl') return send(res, 200, { type: 'routine_fire' });
+      if (mode === 'slow') return; // left hanging; the console times out
       send(res, 200, { type: 'routine_fire', claude_code_session_url: SESSION_URL });
     });
   });
@@ -50,7 +54,7 @@ export function startStub({ port = 0, token = 'tok_SMOKE_secret_123' } = {}) {
   return new Promise((resolve, reject) => {
     server.once('error', reject);
     server.listen(port, '127.0.0.1', () => {
-      const url = `http://127.0.0.1:${server.address().port}/fire`;
+      const url = `http://127.0.0.1:${server.address().port}${path}`;
       resolve({
         url,
         requests,

@@ -5,173 +5,1387 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex">
 <meta name="color-scheme" content="light dark">
+<meta name="referrer" content="no-referrer">
 <title>Claude Console</title>
 <style>
+/* ===== Theme ============================================================ */
+:root {
+  --bg: #f5f5f7; --card: #ffffff; --fg: #1c1c1f; --muted: #5f6168;
+  --border: #e2e2e6; --border-strong: #c9c9d0; --input: #ffffff;
+  --accent: #b4532a; --accent-fg: #ffffff; --accent-tint: #fbf5f2;
+  --err: #b3261e; --err-tint: #fdf0ef; --ok: #15803d; --ok-tint: #f1f7f3;
+  --warn: #b45309; --warn-tint: #fbf5f0;
+  --code-bg: #f0f0f3; --shadow: 0 1px 2px rgba(0,0,0,.05), 0 4px 16px rgba(0,0,0,.04);
+  --radius: 14px; --radius-sm: 10px;
+  /* status badges: text colour on a pale tint (>= 4.5:1) */
+  --s-planning: #2563eb; --s-planning-bg: #f2f6fe;
+  --s-awaiting: #b45309; --s-awaiting-bg: #fbf5f0;
+  --s-working: #7c3aed; --s-working-bg: #f7f3fe;
+  --s-pr: #0f766e; --s-pr-bg: #f1f7f6;
+  --s-fixing: #c2410c; --s-fixing-bg: #fbf4f0;
+  --s-ready: #15803d; --s-ready-bg: #f1f7f3;
+  --s-blocked: #b91c1c; --s-blocked-bg: #fbf1f1;
+  --s-done: #475569; --s-done-bg: #f4f5f6;
+  --s-none: #64748b; --s-none-bg: #ffffff;
+}
+@media (prefers-color-scheme: dark) {
   :root {
-    --bg: #f6f6f4; --card: #ffffff; --fg: #1d1d1b; --muted: #5f5f5a;
-    --border: #d4d4ce; --accent: #b4532a; --accent-fg: #ffffff;
-    --err: #b3261e; --ok: #1e6b3a; --chip: #efeee9;
+    --bg: #141416; --card: #1f1f23; --fg: #ececef; --muted: #a1a1aa;
+    --border: #2e2e34; --border-strong: #46464e; --input: #17171a;
+    --accent: #e8875c; --accent-fg: #141416; --accent-tint: #3b2e2b;
+    --err: #ff8a80; --err-tint: #3a2526; --ok: #86efac; --ok-tint: #23332a;
+    --warn: #fcd34d; --warn-tint: #3e3829;
+    --code-bg: #2a2a30; --shadow: none;
+    --s-planning: #93c5fd; --s-planning-bg: #2f3642;
+    --s-awaiting: #fcd34d; --s-awaiting-bg: #3e3829;
+    --s-working: #c4b5fd; --s-working-bg: #363442;
+    --s-pr: #5eead4; --s-pr-bg: #283b3c;
+    --s-fixing: #fdba74; --s-fixing-bg: #3e352e;
+    --s-ready: #86efac; --s-ready-bg: #2d3c36;
+    --s-blocked: #fca5a5; --s-blocked-bg: #3e3235;
+    --s-done: #cbd5e1; --s-done-bg: #37383e;
+    --s-none: #94a3b8; --s-none-bg: #2f3138;
   }
-  @media (prefers-color-scheme: dark) {
-    :root {
-      --bg: #161614; --card: #22221f; --fg: #ecece8; --muted: #a5a59e;
-      --border: #3c3c37; --accent: #e07a4f; --accent-fg: #161614;
-      --err: #ff8a80; --ok: #7fd49b; --chip: #2e2e2a;
-    }
-  }
-  * { box-sizing: border-box; }
-  body {
-    margin: 0; background: var(--bg); color: var(--fg);
-    font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-    padding: max(16px, env(safe-area-inset-top)) 16px max(24px, env(safe-area-inset-bottom));
-  }
-  main { max-width: 520px; margin: 0 auto; }
-  h1 { font-size: 1.4rem; margin: 8px 0 16px; }
-  form { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 16px; }
-  .field { margin-bottom: 16px; }
-  label { display: block; font-weight: 600; margin-bottom: 6px; }
-  .hint { font-weight: 400; color: var(--muted); font-size: 0.9rem; }
-  input, textarea {
-    width: 100%; font: inherit; font-size: 16px; color: var(--fg); background: var(--bg);
-    border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px; min-height: 44px;
-  }
-  textarea { min-height: 120px; resize: vertical; }
-  input:focus, textarea:focus, button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
-  [aria-invalid="true"] { border-color: var(--err); }
-  .error { color: var(--err); font-size: 0.9rem; margin-top: 4px; min-height: 0; }
-  .error:empty { display: none; }
-  .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 8px; }
-  .chip {
-    font: inherit; font-size: 0.95rem; min-height: 44px; padding: 0 14px; border-radius: 22px;
-    border: 1px solid var(--border); background: var(--chip); color: var(--fg); cursor: pointer;
-  }
-  .submit {
-    width: 100%; min-height: 48px; font: inherit; font-weight: 600; border: 0; border-radius: 8px;
-    background: var(--accent); color: var(--accent-fg); cursor: pointer;
-  }
-  .submit:disabled { opacity: 0.6; cursor: progress; }
-  #status { margin-top: 16px; padding: 12px; border-radius: 8px; word-break: break-word; }
-  #status:empty { display: none; }
-  #status.ok { color: var(--ok); border: 1px solid var(--ok); }
-  #status.err { color: var(--err); border: 1px solid var(--err); }
-  #status a { color: inherit; display: inline-block; margin-top: 4px; min-height: 44px; line-height: 44px; }
+}
+
+/* ===== Base ============================================================= */
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0; background: var(--bg); color: var(--fg);
+  font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  padding-left: env(safe-area-inset-left); padding-right: env(safe-area-inset-right);
+}
+a { color: var(--accent); }
+h1, h2, h3 { line-height: 1.25; margin: 0; }
+button, input, textarea { font: inherit; color: inherit; }
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; border-radius: 6px; }
+.vh {
+  position: absolute !important; width: 1px; height: 1px; overflow: hidden;
+  clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap;
+}
+.muted { color: var(--muted); }
+.small { font-size: .875rem; }
+
+/* ===== Buttons and inputs ============================================== */
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  min-height: 44px; min-width: 44px; padding: 0 16px; border-radius: 22px;
+  border: 1px solid var(--border-strong); background: var(--card); color: var(--fg);
+  font-weight: 600; font-size: .95rem; cursor: pointer; text-decoration: none; white-space: nowrap;
+}
+.btn:hover:not(:disabled) { border-color: var(--accent); }
+.btn:disabled { opacity: .45; cursor: not-allowed; }
+.btn.busy { cursor: progress; }
+.btn-primary { background: var(--accent); border-color: var(--accent); color: var(--accent-fg); }
+.btn-danger { color: var(--err); }
+.btn-danger.solid { background: var(--err); border-color: var(--err); color: var(--card); }
+.btn-ghost { border-color: transparent; background: transparent; }
+.btn-block { width: 100%; }
+.field { margin-bottom: 14px; }
+.field label, .label { display: block; font-weight: 600; margin-bottom: 6px; }
+input[type="password"], input[type="text"], textarea {
+  width: 100%; font-size: 16px; background: var(--input); color: var(--fg);
+  border: 1px solid var(--border-strong); border-radius: var(--radius-sm);
+  padding: 10px 12px; min-height: 44px;
+}
+textarea { min-height: 96px; resize: vertical; line-height: 1.45; }
+input:focus-visible, textarea:focus-visible { outline-offset: 0; border-color: var(--accent); }
+[aria-invalid="true"] { border-color: var(--err) !important; }
+.error { color: var(--err); font-size: .9rem; margin-top: 4px; }
+.error:empty { display: none; }
+.counter { font-size: .8rem; color: var(--muted); text-align: right; margin-top: 2px; }
+.counter.over { color: var(--err); font-weight: 600; }
+
+/* ===== Badges ========================================================== */
+.badge {
+  display: inline-flex; align-items: center; gap: 6px; padding: 2px 10px; border-radius: 999px;
+  font-size: .8rem; font-weight: 650; line-height: 1.6; white-space: nowrap;
+  border: 1px solid currentColor;
+}
+.badge::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+.s-planning { color: var(--s-planning); background: var(--s-planning-bg); }
+.s-awaiting-approval { color: var(--s-awaiting); background: var(--s-awaiting-bg); }
+.s-working { color: var(--s-working); background: var(--s-working-bg); }
+.s-pr-open { color: var(--s-pr); background: var(--s-pr-bg); }
+.s-fixing-review { color: var(--s-fixing); background: var(--s-fixing-bg); }
+.s-ready-to-merge { color: var(--s-ready); background: var(--s-ready-bg); }
+.s-blocked { color: var(--s-blocked); background: var(--s-blocked-bg); }
+.s-done { color: var(--s-done); background: var(--s-done-bg); }
+.s-none { color: var(--s-none); background: var(--s-none-bg); border-style: dashed; }
+.chip {
+  display: inline-flex; align-items: center; gap: 6px; padding: 1px 9px; border-radius: 999px;
+  font-size: .8rem; font-weight: 600; color: var(--muted); border: 1px solid var(--border-strong);
+  white-space: nowrap;
+}
+.chip .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--muted); }
+.chip.pr-open .dot { background: var(--s-ready); }
+.chip.pr-draft .dot { background: var(--s-none); }
+.chip.pr-merged .dot { background: var(--s-working); }
+.chip.pr-closed .dot { background: var(--s-blocked); }
+.chip.k-question { color: var(--s-awaiting); border-color: currentColor; }
+.chip.k-decision { color: var(--s-pr); border-color: currentColor; }
+.chip.k-report { color: var(--s-working); border-color: currentColor; }
+.chip.k-status { color: var(--s-planning); border-color: currentColor; }
+
+/* ===== Layout ========================================================== */
+.topbar {
+  position: sticky; top: 0; z-index: 20; display: flex; align-items: center; gap: 8px;
+  padding: max(8px, env(safe-area-inset-top)) 12px 8px; background: var(--bg);
+  border-bottom: 1px solid var(--border);
+}
+.topbar h1 { font-size: 1.05rem; font-weight: 700; margin-right: auto; white-space: nowrap; }
+.topbar h1 a { color: var(--fg); text-decoration: none; }
+.updated { font-size: .78rem; color: var(--muted); text-align: right; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+@media (max-width: 420px) { .topbar #logout-btn { padding: 0 12px; } .topbar { gap: 4px; } }
+.updated.stale { color: var(--err); }
+.waking {
+  margin: 0; padding: 8px 14px; font-size: .9rem; text-align: center;
+  background: var(--warn-tint); color: var(--warn); border-bottom: 1px solid var(--border);
+}
+.layout { max-width: 1240px; margin: 0 auto; padding: 12px; }
+.pane { min-width: 0; }
+body.route-list #detail-pane { display: none; }
+body:not(.route-list) #list-pane { display: none; }
+@media (min-width: 900px) {
+  .layout { display: grid; grid-template-columns: minmax(300px, 380px) 1fr; gap: 20px; padding: 20px; align-items: start; }
+  body.route-list #detail-pane, body:not(.route-list) #list-pane { display: block; }
+  #list-pane { position: sticky; top: 76px; max-height: calc(100vh - 96px); overflow: auto; padding: 2px; }
+  .back-link { display: none !important; }
+}
+
+/* ===== Cards =========================================================== */
+.card {
+  background: var(--card); border: 1px solid var(--border); border-radius: var(--radius);
+  box-shadow: var(--shadow); padding: 16px; margin-bottom: 12px;
+}
+.card > h2, .card > summary h2, .card-title { font-size: .8rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); margin: 0 0 10px; }
+.card.attention { border-color: var(--s-awaiting); border-width: 2px; }
+.empty { text-align: center; color: var(--muted); padding: 28px 12px; }
+.empty p { margin: 0 0 12px; }
+
+/* ===== Login =========================================================== */
+#view-login { min-height: 100vh; display: grid; place-items: center; padding: 20px; }
+#view-login .card { width: 100%; max-width: 380px; padding: 24px; }
+#view-login h1 { font-size: 1.4rem; margin-bottom: 4px; }
+#view-login p { margin: 0 0 20px; }
+
+/* ===== Task list ======================================================= */
+.list-head { display: flex; align-items: center; gap: 8px; margin: 4px 0 12px; }
+.list-head h2 { font-size: 1.3rem; margin-right: auto; }
+.segmented { display: flex; gap: 4px; padding: 4px; border-radius: 999px; background: var(--card); border: 1px solid var(--border); margin-bottom: 12px; }
+.segmented button {
+  flex: 1; min-height: 40px; border: 0; border-radius: 999px; background: transparent;
+  font-weight: 600; color: var(--muted); cursor: pointer;
+}
+.segmented button[aria-pressed="true"] { background: var(--accent-tint); color: var(--fg); box-shadow: inset 0 0 0 1px var(--accent); }
+.task-list { list-style: none; margin: 0; padding: 0; }
+.task-list li { margin-bottom: 8px; }
+.task-card {
+  display: block; padding: 14px 16px; border-radius: var(--radius); background: var(--card);
+  border: 1px solid var(--border); color: var(--fg); text-decoration: none; box-shadow: var(--shadow);
+}
+.task-card:hover { border-color: var(--border-strong); }
+.task-card[aria-current="page"] { border-color: var(--accent); box-shadow: inset 3px 0 0 var(--accent); }
+.task-card .t-title { font-weight: 650; display: block; margin-bottom: 8px; overflow-wrap: anywhere; }
+.task-card .t-meta { display: flex; flex-wrap: wrap; gap: 6px 8px; align-items: center; font-size: .85rem; color: var(--muted); }
+
+/* ===== Task detail ===================================================== */
+.back-link { margin: 0 0 8px -8px; }
+.card > h2.page-title, .detail-head > h2 {
+  font-size: 1.35rem; font-weight: 700; letter-spacing: normal; text-transform: none; color: var(--fg);
+  overflow-wrap: anywhere; margin: 6px 0 10px;
+}
+h2[tabindex="-1"]:focus { outline: none; }
+.head-meta { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.head-links { display: flex; flex-wrap: wrap; gap: 4px 16px; margin-top: 10px; }
+.head-links a { display: inline-flex; align-items: center; min-height: 44px; font-weight: 600; }
+.updated-line { font-size: .85rem; color: var(--muted); margin-top: 8px; }
+details > summary { cursor: pointer; list-style: none; display: flex; align-items: center; min-height: 44px; gap: 8px; }
+details > summary::-webkit-details-marker { display: none; }
+details > summary::after { content: "▸"; margin-left: auto; color: var(--muted); transition: transform .15s; }
+details[open] > summary::after { transform: rotate(90deg); }
+details > summary h2 { margin: 0 !important; }
+.q-item { border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 12px; margin-top: 10px; }
+.q-item.open { border-color: var(--s-awaiting); background: var(--s-awaiting-bg); }
+.q-item .q-meta { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; font-size: .85rem; color: var(--muted); margin-bottom: 4px; }
+.q-form { margin-top: 10px; }
+.q-form .row { display: flex; justify-content: flex-end; margin-top: 8px; }
+.dec-list, .check-list, .timeline { list-style: none; margin: 0; padding: 0; }
+.dec-list li { padding: 10px 0; border-top: 1px solid var(--border); }
+.dec-list li:first-child { border-top: 0; padding-top: 0; }
+.dec-list .when { font-size: .8rem; color: var(--muted); }
+.pr-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 10px; }
+.pr-row a { font-weight: 650; overflow-wrap: anywhere; }
+.kv { display: grid; grid-template-columns: auto 1fr; gap: 6px 14px; margin: 0 0 10px; font-size: .95rem; }
+.kv dt { color: var(--muted); }
+.kv dd { margin: 0; }
+.check-list li { display: flex; gap: 8px; align-items: baseline; padding: 3px 0; overflow-wrap: anywhere; }
+.ic { width: 1.2em; flex: none; text-align: center; font-weight: 700; }
+.ic.pass { color: var(--ok); }
+.ic.fail { color: var(--err); }
+.ic.pend { color: var(--warn); }
+.tl-item { border-left: 2px solid var(--border); padding: 4px 0 14px 14px; margin-left: 4px; border-radius: 0 8px 8px 0; }
+.tl-item:last-child { padding-bottom: 4px; }
+.tl-meta { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; font-size: .85rem; color: var(--muted); }
+.tl-meta strong { color: var(--fg); font-weight: 650; }
+.tl-item.is-new { animation: flash 6s ease-out; }
+@keyframes flash { 0%, 30% { background: var(--accent-tint); border-left-color: var(--accent); } 100% { background: transparent; } }
+
+/* ===== Markdown ======================================================== */
+.md { overflow-wrap: anywhere; }
+.md > :first-child { margin-top: 0; }
+.md > :last-child { margin-bottom: 0; }
+.md p, .md ul, .md ol, .md pre, .md blockquote { margin: 8px 0; }
+.md h3, .md h4, .md h5, .md h6 { margin: 14px 0 6px; font-size: 1rem; }
+.md h3 { font-size: 1.1rem; }
+.md ul, .md ol { padding-left: 1.4em; }
+.md li { margin: 2px 0; }
+.md code { font: .875em/1.4 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; background: var(--code-bg); padding: 1px 5px; border-radius: 5px; }
+.md pre { background: var(--code-bg); padding: 10px 12px; border-radius: var(--radius-sm); overflow-x: auto; }
+.md pre code { background: none; padding: 0; white-space: pre; }
+.md blockquote { border-left: 3px solid var(--border-strong); padding-left: 10px; color: var(--muted); }
+.md hr { border: 0; border-top: 1px solid var(--border); margin: 12px 0; }
+
+/* ===== Action bar ====================================================== */
+.action-bar {
+  position: sticky; bottom: 0; z-index: 10; margin: 12px -12px -12px;
+  background: var(--card); border-top: 1px solid var(--border);
+  padding: 10px 12px max(10px, env(safe-area-inset-bottom));
+  box-shadow: 0 -4px 16px rgba(0,0,0,.06);
+}
+@media (min-width: 900px) {
+  .action-bar { margin: 12px 0 0; border: 1px solid var(--border); border-radius: var(--radius) var(--radius) 0 0; }
+}
+.actions { display: flex; gap: 8px; overflow-x: auto; padding: 2px 2px 8px; scrollbar-width: thin; }
+.actions .btn { flex: none; padding: 0 14px; }
+@media (max-width: 599px) {
+  .actions { display: grid; grid-template-columns: repeat(3, 1fr); overflow: visible; }
+  .actions .btn { padding: 0 8px; }
+}
+.msg-row { display: flex; gap: 8px; align-items: flex-end; }
+.msg-row textarea { min-height: 44px; height: 44px; max-height: 160px; resize: none; }
+.inline-form { border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 12px; margin-bottom: 10px; background: var(--bg); }
+.inline-form .row { display: flex; gap: 8px; justify-content: flex-end; margin-top: 8px; }
+
+/* ===== New task ======================================================== */
+#new-view textarea { min-height: 220px; }
+.hint-box { background: var(--accent-tint); border-radius: var(--radius-sm); padding: 10px 14px; margin-bottom: 14px; font-size: .92rem; }
+.hint-box ul { margin: 6px 0 0; padding-left: 1.2em; }
+.success-box { border: 1px solid var(--ok); background: var(--ok-tint); border-radius: var(--radius-sm); padding: 12px; margin-top: 12px; }
+.success-box .row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+
+/* ===== Toasts and dialogs ============================================== */
+.toasts {
+  position: fixed; z-index: 50; left: 12px; right: 12px; top: max(12px, env(safe-area-inset-top));
+  display: flex; flex-direction: column; gap: 8px; pointer-events: none; align-items: center;
+}
+.toast {
+  pointer-events: auto; width: 100%; max-width: 460px; display: flex; gap: 10px; align-items: center;
+  background: var(--card); color: var(--fg); border: 1px solid var(--border-strong);
+  border-left: 5px solid var(--ok); border-radius: var(--radius-sm); padding: 8px 8px 8px 14px;
+  box-shadow: 0 8px 28px rgba(0,0,0,.18); animation: toast-in .2s ease-out;
+}
+.toast.err { border-left-color: var(--err); }
+.toast .t-text { flex: 1; overflow-wrap: anywhere; }
+.toast a { display: inline-flex; min-height: 44px; align-items: center; font-weight: 600; }
+@keyframes toast-in { from { transform: translateY(-8px); opacity: 0; } }
+dialog {
+  border: 1px solid var(--border-strong); border-radius: var(--radius); background: var(--card); color: var(--fg);
+  padding: 20px; width: min(420px, calc(100vw - 32px)); box-shadow: 0 16px 48px rgba(0,0,0,.3);
+}
+dialog::backdrop { background: rgba(0,0,0,.45); }
+dialog h2 { font-size: 1.15rem; margin-bottom: 8px; }
+dialog p { margin: 0 0 14px; }
+dialog .row { display: flex; gap: 8px; justify-content: flex-end; margin-top: 8px; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+  .tl-item.is-new { background: var(--accent-tint); border-left-color: var(--accent); }
+}
 </style>
 </head>
-<body>
-<main>
-  <h1>Claude Console</h1>
-  <form id="form" novalidate>
+<body class="route-list">
+
+<!-- Toasts: polite for success, assertive (role=alert) per error toast -->
+<div class="toasts" id="toasts" role="status" aria-live="polite"></div>
+
+<!-- ===== Login ===== -->
+<main id="view-login" hidden>
+  <form class="card" id="login-form" novalidate>
+    <h1>Claude Console</h1>
+    <p class="muted">Sign in to manage your Claude agent.</p>
     <div class="field">
       <label for="passcode">Passcode</label>
-      <input id="passcode" name="passcode" type="password" autocomplete="current-password"
-             aria-describedby="passcode-error">
-      <div class="error" id="passcode-error" aria-live="polite"></div>
+      <input id="passcode" type="password" autocomplete="current-password" aria-describedby="login-error">
+      <div class="error" id="login-error" role="alert"></div>
     </div>
-    <div class="field">
-      <label for="task">Task <span class="hint">(GitHub issue number, optional; empty = new task)</span></label>
-      <input id="task" name="task" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="7"
-             autocomplete="off" aria-describedby="task-error">
-      <div class="error" id="task-error" aria-live="polite"></div>
-    </div>
-    <div class="field">
-      <label for="message">Message</label>
-      <div class="chips" role="group" aria-label="Quick messages">
-        <button type="button" class="chip">Raise PR</button>
-        <button type="button" class="chip">Merge</button>
-        <button type="button" class="chip">Status</button>
-        <button type="button" class="chip">Stop</button>
-      </div>
-      <textarea id="message" name="message" maxlength="4000" aria-describedby="message-error"></textarea>
-      <div class="error" id="message-error" aria-live="polite"></div>
-    </div>
-    <button type="submit" class="submit" id="submit">Start</button>
-    <div id="status" role="status" aria-live="polite"></div>
+    <button type="submit" class="btn btn-primary btn-block" id="login-btn">Sign in</button>
   </form>
 </main>
+
+<!-- ===== App ===== -->
+<div id="view-app" hidden>
+  <header class="topbar">
+    <h1><a href="#/tasks">Claude Console</a></h1>
+    <span class="updated" id="updated" aria-live="off"></span>
+    <button type="button" class="btn btn-ghost" id="refresh-btn" aria-label="Refresh now" title="Refresh now">↻</button>
+    <button type="button" class="btn" id="logout-btn">Sign out</button>
+  </header>
+  <p class="waking" id="waking" role="status" hidden>Still working… the server may be waking up (this can take up to a minute).</p>
+
+  <div class="layout">
+    <!-- Task list -->
+    <nav class="pane" id="list-pane" aria-label="Tasks">
+      <div class="list-head">
+        <h2>Tasks</h2>
+        <a class="btn btn-primary" href="#/new">+ New task</a>
+      </div>
+      <div class="segmented" role="group" aria-label="Filter tasks">
+        <button type="button" data-filter="active" aria-pressed="true">Active</button>
+        <button type="button" data-filter="done" aria-pressed="false">Done</button>
+      </div>
+      <div id="list-body"></div>
+    </nav>
+
+    <main class="pane" id="detail-pane">
+      <!-- Placeholder (desktop, nothing selected) -->
+      <section id="placeholder-view" class="card empty">
+        <p>Select a task to see its status, questions and pull request.</p>
+        <a class="btn btn-primary" href="#/new">+ New task</a>
+      </section>
+
+      <!-- New task -->
+      <section id="new-view" hidden aria-labelledby="new-title">
+        <a class="btn btn-ghost back-link" href="#/tasks">‹ Tasks</a>
+        <form class="card" id="new-form" novalidate>
+          <h2 id="new-title" tabindex="-1" class="page-title">New task</h2>
+          <div class="hint-box">
+            <strong>A good request says:</strong>
+            <ul>
+              <li>what should change, and why;</li>
+              <li>where (page, file, component) if you know;</li>
+              <li>how you'll know it's done (acceptance criteria).</li>
+            </ul>
+          </div>
+          <div class="field">
+            <label for="new-message">What should Claude do?</label>
+            <textarea id="new-message" aria-describedby="new-error new-count"></textarea>
+            <div class="counter" id="new-count">0 / 4000</div>
+            <div class="error" id="new-error" role="alert"></div>
+          </div>
+          <button type="submit" class="btn btn-primary btn-block" id="new-send">Send to Claude</button>
+          <div class="success-box" id="new-success" hidden tabindex="-1">
+            <strong>Sent.</strong> Claude will open an issue for this task shortly.
+            <div class="row" id="new-success-links"></div>
+          </div>
+        </form>
+      </section>
+
+      <!-- Task detail -->
+      <section id="task-view" hidden aria-labelledby="d-title">
+        <a class="btn btn-ghost back-link" href="#/tasks">‹ Tasks</a>
+        <div id="d-state"></div>
+        <div id="d-content" hidden>
+          <div class="card detail-head" id="d-head">
+            <div class="head-meta" id="d-head-meta"></div>
+            <h2 id="d-title" tabindex="-1"></h2>
+            <div class="head-meta" id="d-head-badges"></div>
+            <div class="head-links" id="d-head-links"></div>
+          </div>
+          <section class="card" id="d-now" aria-labelledby="d-now-h">
+            <h2 id="d-now-h">Now</h2>
+            <div id="d-now-body"></div>
+          </section>
+          <section class="card" id="d-questions" aria-labelledby="d-q-h" hidden>
+            <h2 id="d-q-h">Questions</h2>
+            <div id="d-q-list"></div>
+          </section>
+          <section class="card" id="d-pr" aria-labelledby="d-pr-h" hidden>
+            <h2 id="d-pr-h">Pull request</h2>
+            <div id="d-pr-body"></div>
+          </section>
+          <details class="card" id="d-report" hidden>
+            <summary><h2>Feature report</h2></summary>
+            <div id="d-report-body"></div>
+          </details>
+          <section class="card" id="d-decisions" aria-labelledby="d-dec-h" hidden>
+            <h2 id="d-dec-h">Decisions</h2>
+            <ul class="dec-list" id="d-dec-list"></ul>
+          </section>
+          <details class="card" id="d-request">
+            <summary><h2>Original request</h2></summary>
+            <div class="md" id="d-request-body"></div>
+          </details>
+          <section class="card" id="d-timeline" aria-labelledby="d-tl-h">
+            <h2 id="d-tl-h">Timeline</h2>
+            <ol class="timeline" id="d-tl-list"></ol>
+            <p class="muted small" id="d-tl-empty" hidden>No comments yet.</p>
+          </section>
+
+          <!-- Action bar: built once, never re-rendered by refreshes -->
+          <section class="action-bar" aria-label="Actions">
+            <form class="inline-form" id="approve-form" hidden novalidate>
+              <label for="approve-notes" class="label">Approve the plan — notes for Claude (optional)</label>
+              <textarea id="approve-notes" aria-describedby="approve-error"></textarea>
+              <div class="error" id="approve-error" role="alert"></div>
+              <div class="row">
+                <button type="button" class="btn" id="approve-cancel">Cancel</button>
+                <button type="submit" class="btn btn-primary" id="approve-send">Send approval</button>
+              </div>
+            </form>
+            <div class="actions" role="group" aria-label="Quick actions">
+              <button type="button" class="btn" data-action="approve">Approve</button>
+              <button type="button" class="btn" data-action="answer">Answer</button>
+              <button type="button" class="btn" data-action="raise">Raise PR</button>
+              <button type="button" class="btn" data-action="status">Status</button>
+              <button type="button" class="btn btn-danger" data-action="stop">Stop</button>
+              <button type="button" class="btn" data-action="merge">Merge</button>
+            </div>
+            <form class="msg-row" id="msg-form" novalidate>
+              <label for="msg-text" class="vh">Message Claude</label>
+              <textarea id="msg-text" placeholder="Message Claude…" rows="1" aria-describedby="msg-error"></textarea>
+              <button type="submit" class="btn btn-primary" id="msg-send">Send</button>
+            </form>
+            <div class="error" id="msg-error" role="alert"></div>
+          </section>
+        </div>
+      </section>
+    </main>
+  </div>
+</div>
+
+<!-- ===== Dialogs ===== -->
+<dialog id="merge-dialog" aria-labelledby="merge-h">
+  <form id="merge-form" novalidate>
+    <h2 id="merge-h">Merge the pull request?</h2>
+    <p id="merge-text"></p>
+    <div class="field">
+      <label for="merge-confirm" id="merge-label">Type the task number to confirm</label>
+      <input id="merge-confirm" type="text" inputmode="numeric" autocomplete="off">
+    </div>
+    <div class="row">
+      <button type="button" class="btn" id="merge-cancel">Cancel</button>
+      <button type="submit" class="btn btn-primary" id="merge-ok" disabled>Merge</button>
+    </div>
+  </form>
+</dialog>
+<dialog id="stop-dialog" aria-labelledby="stop-h">
+  <form id="stop-form" novalidate>
+    <h2 id="stop-h">Stop this task?</h2>
+    <p id="stop-text">Claude will stop working on it.</p>
+    <div class="row">
+      <button type="button" class="btn" id="stop-cancel">Cancel</button>
+      <button type="submit" class="btn btn-danger solid" id="stop-ok">Stop task</button>
+    </div>
+  </form>
+</dialog>
+
 <script>
 (() => {
-  const form = document.getElementById('form');
-  const fields = ['passcode', 'task', 'message'];
-  const el = (id) => document.getElementById(id);
-  const btn = el('submit');
-  const status = el('status');
+  'use strict';
 
-  function setError(name, text) {
-    el(name + '-error').textContent = text;
-    if (text) el(name).setAttribute('aria-invalid', 'true');
-    else el(name).removeAttribute('aria-invalid');
+  /* ===================================================================
+   * Safe markdown renderer
+   * Escapes ALL HTML first, then adds a small set of markdown tags.
+   * Supports: headings, ul/ol lists (task boxes), bold, italics, inline
+   * code, fenced code blocks, blockquotes, rules, links (http/https only),
+   * bare http(s) URLs, paragraphs and line breaks. HTML comments removed.
+   * =================================================================== */
+  function escapeHtml(s) {
+    return String(s)
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
   }
 
-  function setStatus(kind, text, url) {
-    status.className = kind;
-    status.textContent = text;
-    if (text) status.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
-    if (url) {
-      const a = document.createElement('a');
-      a.href = url; a.target = '_blank'; a.rel = 'noopener';
-      a.textContent = 'Open session';
-      status.append(document.createElement('br'), a);
-    }
-  }
+  function renderMarkdown(src) {
+    let text = String(src == null ? '' : src)
+      .replace(/\r\n?/g, '\n')
+      .replace(/<!--[\s\S]*?(-->|$)/g, '')   // strip HTML comments (and an unterminated one)
+      .replace(/[\u0000\u0001]/g, '');      // reserved for placeholders below
+    text = escapeHtml(text);
 
-  fields.forEach((name) => el(name).addEventListener('input', () => setError(name, '')));
-
-  document.querySelectorAll('.chip').forEach((chip) => {
-    chip.addEventListener('click', () => {
-      el('message').value = chip.textContent;
-      setError('message', '');
-      el('message').focus();
-    });
-  });
-
-  function validate(data) {
-    const errors = {};
-    if (!data.passcode) errors.passcode = 'Enter the passcode.';
-    if (data.task && !/^\d{1,7}$/.test(data.task)) errors.task = 'Use digits only (up to 7), or leave empty.';
-    if (!data.message) errors.message = 'Enter a message.';
-    else if (data.message.length > 4000) errors.message = 'Keep the message to 4000 characters or fewer.';
-    return errors;
-  }
-
-  form.addEventListener('submit', async (e) => {
-    e.preventDefault();
-    const data = {};
-    // The server compares the passcode as typed, so only task and message are trimmed.
-    fields.forEach((name) => { data[name] = name === 'passcode' ? el(name).value : el(name).value.trim(); });
-    const errors = validate(data);
-    fields.forEach((name) => setError(name, errors[name] || ''));
-    const first = fields.find((name) => errors[name]);
-    if (first) { el(first).focus(); return; }
-
-    if (document.activeElement) document.activeElement.blur(); // close the phone keyboard
-    btn.disabled = true;
-    btn.textContent = 'Sending…';
-    setStatus('', '');
-    const slow = setTimeout(() => { btn.textContent = 'Sending… (server may be waking up)'; }, 5000);
-    try {
-      const res = await fetch('/api/fire', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(data),
+    // --- inline formatting (input is already escaped) ---
+    function inline(s) {
+      const slots = [];
+      const hold = (html) => '\u0000' + (slots.push(html) - 1) + '\u0001';
+      // inline code: content stays as-is (already escaped)
+      s = s.replace(/(`+)([^`\n]+?)\1/g, (_, __, code) => hold('<code>' + code + '</code>'));
+      // [text](url): only http(s); anything else renders as its text
+      s = s.replace(/\[([^\]\n]+)\]\(([^()\s]+)\)/g, (_, label, url) => {
+        const body = emphasis(label);
+        if (!/^https?:\/\/[^\s]+$/i.test(url)) return hold(body);
+        return hold('<a href="' + url + '" target="_blank" rel="noopener noreferrer">' + body + '</a>');
       });
-      let body = null;
-      try { body = await res.json(); } catch { body = null; }
-      if (res.ok && body && body.ok) {
-        setStatus('ok', 'Started. Watch Teams for updates',
-          typeof body.session_url === 'string' && /^https?:\/\//.test(body.session_url) ? body.session_url : null);
-        el('message').value = ''; // avoid firing the same message twice by accident
-      } else {
-        const msg = body && typeof body.error === 'string' ? body.error : 'Request failed (HTTP ' + res.status + ').';
-        setStatus('err', msg);
+      // bare URLs
+      s = s.replace(/(^|[\s(])(https?:\/\/(?:(?!&quot;|&#39;|&lt;|&gt;)\S)+?)(?=[.,;:!?)]*(?:\s|&quot;|&#39;|&lt;|&gt;|$))/gi, (_, pre, url) =>
+        pre + hold('<a href="' + url + '" target="_blank" rel="noopener noreferrer">' + url + '</a>'));
+      s = emphasis(s);
+      // restore placeholders (labels can contain code placeholders, so loop)
+      for (let i = 0; i < 3 && s.indexOf('\u0000') !== -1; i++) {
+        s = s.replace(/\u0000(\d+)\u0001/g, (_, n) => slots[+n]);
       }
-    } catch (err) {
-      setStatus('err', "Couldn't reach the server. Check your connection and try again.");
+      return s;
+    }
+    function emphasis(s) {
+      return s
+        .replace(/\*\*(?=\S)([^*]+?)\*\*/g, '<strong>$1</strong>')
+        .replace(/(^|[^\w])__(?=\S)([^_]+?)__(?!\w)/g, '$1<strong>$2</strong>')
+        .replace(/(^|[^*\w])\*(?=\S)([^*\n]+?)\*(?!\*)/g, '$1<em>$2</em>')
+        .replace(/(^|[^\w])_(?=\S)([^_\n]+?)_(?!\w)/g, '$1<em>$2</em>')
+        .replace(/~~(?=\S)([^~]+?)~~/g, '<del>$1</del>');
+    }
+
+    // --- blocks ---
+    const lines = text.split('\n');
+    const out = [];
+    let para = [];
+    let list = null; // { type: 'ul'|'ol', start, items: [] }
+    let quote = [];
+
+    const flushPara = () => { if (para.length) { out.push('<p>' + para.map(inline).join('<br>') + '</p>'); para = []; } };
+    const flushList = () => {
+      if (!list) return;
+      const start = list.type === 'ol' && list.start !== 1 ? ' start="' + list.start + '"' : '';
+      out.push('<' + list.type + start + '>' + list.items.map((it) => '<li>' + taskBox(it.map(inline).join('<br>')) + '</li>').join('') + '</' + list.type + '>');
+      list = null;
+    };
+    const flushQuote = () => { if (quote.length) { out.push('<blockquote>' + quote.map(inline).join('<br>') + '</blockquote>'); quote = []; } };
+    const flushAll = () => { flushPara(); flushList(); flushQuote(); };
+    const taskBox = (html) => html.replace(/^\[( |x|X)\]\s+/, (_, c) => (c === ' ' ? '☐ ' : '☑ '));
+
+    for (let i = 0; i < lines.length; i++) {
+      const line = lines[i];
+      let m;
+      // fenced code block: everything inside is literal (already escaped)
+      if ((m = line.match(/^\s{0,3}(`{3,}|~{3,})/))) {
+        flushAll();
+        const fence = m[1];
+        const code = [];
+        i++;
+        while (i < lines.length && !lines[i].trim().startsWith(fence)) code.push(lines[i++]);
+        out.push('<pre><code>' + code.join('\n') + '</code></pre>');
+        continue;
+      }
+      if (!line.trim()) { flushAll(); continue; }
+      if ((m = line.match(/^\s{0,3}(#{1,6})\s+(.*?)(?:\s+#+)?\s*$/))) {
+        flushAll();
+        const level = Math.min(6, m[1].length + 2); // h3..h6 inside cards
+        out.push('<h' + level + '>' + inline(m[2]) + '</h' + level + '>');
+        continue;
+      }
+      if (/^\s{0,3}([-*_])(\s*\1){2,}\s*$/.test(line)) { flushAll(); out.push('<hr>'); continue; }
+      if ((m = line.match(/^\s{0,3}&gt;\s?(.*)$/))) { flushPara(); flushList(); quote.push(m[1]); continue; }
+      if ((m = line.match(/^\s*[-*+]\s+(.*)$/)) || (m = line.match(/^\s*(\d{1,9})[.)]\s+(.*)$/))) {
+        flushPara(); flushQuote();
+        const ordered = m.length === 3;
+        const type = ordered ? 'ol' : 'ul';
+        const content = ordered ? m[2] : m[1];
+        if (!list || list.type !== type) { flushList(); list = { type, start: ordered ? parseInt(m[1], 10) : 1, items: [] }; }
+        list.items.push([content]);
+        continue;
+      }
+      if (list && /^\s{2,}\S/.test(line)) { list.items[list.items.length - 1].push(line.trim()); continue; }
+      flushList(); flushQuote();
+      para.push(line.trim());
+    }
+    flushAll();
+    return out.join('\n');
+  }
+  window.__renderMarkdown = renderMarkdown;
+
+  /* ===================================================================
+   * Small helpers
+   * =================================================================== */
+  const $ = (id) => document.getElementById(id);
+  const MAX_MSG = 4000;
+  const REFRESH_MS = 10000;
+  const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+  const wide = window.matchMedia('(min-width: 900px)');
+
+  function el(tag, props, children) {
+    const node = document.createElement(tag);
+    if (props) {
+      for (const k of Object.keys(props)) {
+        const v = props[k];
+        if (v == null || v === false) continue;
+        if (k === 'class') node.className = v;
+        else if (k === 'text') node.textContent = v;
+        else if (k === 'html') node.innerHTML = v; // only ever renderMarkdown() output
+        else node.setAttribute(k, v === true ? '' : v);
+      }
+    }
+    for (const c of [].concat(children || [])) {
+      if (c == null || c === false) continue;
+      node.append(c.nodeType ? c : document.createTextNode(String(c)));
+    }
+    return node;
+  }
+  const md = (src) => el('div', { class: 'md', html: renderMarkdown(src) });
+  const isHttpUrl = (u) => typeof u === 'string' && /^https?:\/\/\S+$/i.test(u);
+  const extLink = (href, text, cls) => isHttpUrl(href)
+    ? el('a', { href, target: '_blank', rel: 'noopener noreferrer', class: cls, text }) : null;
+  const sig = (v) => JSON.stringify(v === undefined ? null : v);
+
+  /* ----- relative time ----- */
+  const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  function relTime(iso, now) {
+    const t = Date.parse(iso);
+    if (!iso || isNaN(t)) return '';
+    const s = ((now || Date.now()) - t) / 1000;
+    if (s < 45) return 'just now';
+    if (s < 3600) return Math.max(1, Math.round(s / 60)) + ' min ago';
+    if (s < 86400) return Math.round(s / 3600) + ' h ago';
+    const d = new Date(t);
+    const sameYear = d.getFullYear() === new Date(now || Date.now()).getFullYear();
+    return MONTHS[d.getMonth()] + ' ' + d.getDate() + (sameYear ? '' : ', ' + d.getFullYear());
+  }
+  window.__relTime = relTime;
+  function timeEl(iso, prefix) {
+    const t = el('time', { datetime: iso || '', 'data-rel': iso || '', 'data-prefix': prefix || '' });
+    if (iso && !isNaN(Date.parse(iso))) t.title = new Date(iso).toLocaleString();
+    t.textContent = (prefix || '') + relTime(iso);
+    return t;
+  }
+  function tickTimes() {
+    document.querySelectorAll('time[data-rel]').forEach((t) => {
+      const txt = (t.getAttribute('data-prefix') || '') + relTime(t.getAttribute('data-rel'));
+      if (t.textContent !== txt) t.textContent = txt;
+    });
+  }
+
+  /* ----- status + PR presentation (CONTRACT.md mapping) ----- */
+  const STATUS = {
+    'planning': 'Planning', 'awaiting-approval': 'Awaiting approval', 'working': 'Working',
+    'pr-open': 'PR open', 'fixing-review': 'Fixing review', 'ready-to-merge': 'Ready to merge',
+    'blocked': 'Blocked', 'done': 'Done',
+  };
+  function statusBadge(status) {
+    const known = Object.prototype.hasOwnProperty.call(STATUS, status);
+    return el('span', { class: 'badge ' + (known ? 's-' + status : 's-none'), text: known ? STATUS[status] : 'No status' });
+  }
+  function prChip(pr) {
+    if (!pr) return null;
+    const kind = pr.state === 'open' && pr.draft ? 'draft' : pr.state;
+    const label = kind === 'draft' ? 'draft' : (pr.state || 'unknown');
+    return el('span', { class: 'chip pr-' + kind }, [el('span', { class: 'dot', 'aria-hidden': 'true' }), 'PR #' + pr.number + ' ' + label]);
+  }
+
+  /* ----- validation ----- */
+  function validateMessage(text) {
+    const t = text.trim();
+    if (!t) return 'Enter a message.';
+    if (t.length > MAX_MSG) return 'Keep it to ' + MAX_MSG + ' characters or fewer (now ' + t.length + ').';
+    return '';
+  }
+  function setFieldError(input, errorEl, msg) {
+    errorEl.textContent = msg;
+    if (msg) input.setAttribute('aria-invalid', 'true'); else input.removeAttribute('aria-invalid');
+  }
+  function clearOnInput(input, errorEl) {
+    input.addEventListener('input', () => setFieldError(input, errorEl, ''));
+  }
+
+  /* ===================================================================
+   * Toasts
+   * =================================================================== */
+  function toast(kind, text, link) {
+    const box = $('toasts');
+    const close = el('button', { type: 'button', class: 'btn btn-ghost', 'aria-label': 'Dismiss', text: '✕' });
+    const t = el('div', { class: 'toast' + (kind === 'err' ? ' err' : ''), role: kind === 'err' ? 'alert' : null }, [
+      el('div', { class: 't-text' }, [text, link ? el('br') : null, link]),
+      close,
+    ]);
+    const remove = () => t.remove();
+    close.addEventListener('click', remove);
+    box.append(t);
+    while (box.children.length > 3) box.firstChild.remove();
+    setTimeout(remove, link ? 20000 : kind === 'err' ? 10000 : 5000);
+  }
+
+  /* ===================================================================
+   * API
+   * =================================================================== */
+  class ApiError extends Error {
+    constructor(message, status) { super(message); this.status = status; }
+  }
+  let pending = 0;
+  let wakingTimer = null;
+  function trackStart() {
+    pending++;
+    if (!wakingTimer) wakingTimer = setTimeout(() => { $('waking').hidden = false; }, 5000);
+  }
+  function trackEnd() {
+    pending = Math.max(0, pending - 1);
+    if (!pending) { clearTimeout(wakingTimer); wakingTimer = null; $('waking').hidden = true; }
+  }
+
+  async function api(method, path, data) {
+    const opts = { method, headers: { Accept: 'application/json' }, credentials: 'same-origin', cache: 'no-store' };
+    if (data !== undefined) { opts.headers['Content-Type'] = 'application/json'; opts.body = JSON.stringify(data); }
+    trackStart();
+    let res;
+    try {
+      res = await fetch(path, opts);
+    } catch (e) {
+      throw new ApiError("Couldn't reach the server. Check your connection and try again.", 0);
     } finally {
-      clearTimeout(slow);
-      btn.disabled = false;
-      btn.textContent = 'Start';
+      trackEnd();
+    }
+    let body = null;
+    try { body = await res.json(); } catch (e) { body = null; }
+    const msg = body && typeof body.error === 'string' ? body.error : 'Request failed (HTTP ' + res.status + ').';
+    if (res.status === 401 && path !== '/api/login') {
+      showLogin('Your session has ended. Sign in again.');
+      throw new ApiError(msg, 401);
+    }
+    if (!res.ok || !body || typeof body !== 'object') throw new ApiError(msg, res.status);
+    return body;
+  }
+
+  // POST /api/fire. Returns true on success. Shows a toast either way.
+  let sending = false;
+  async function fire(task, message, button) {
+    if (sending) return false;
+    sending = true;
+    const label = button ? button.textContent : '';
+    if (button) { button.textContent = 'Sending…'; button.classList.add('busy'); }
+    updateActions();
+    try {
+      const body = await api('POST', '/api/fire', { task: task ? String(task) : '', message });
+      const link = isHttpUrl(body.session_url) ? extLink(body.session_url, 'Open session') : null;
+      toast('ok', task ? 'Sent to Claude for task #' + task + '.' : 'Sent. Claude is starting the task.', link);
+      setTimeout(() => refresh(false), 3000);
+      return body;
+    } catch (e) {
+      if (e.status !== 401) toast('err', e.message);
+      return false;
+    } finally {
+      sending = false;
+      if (button) { button.textContent = label; button.classList.remove('busy'); }
+      updateActions();
+    }
+  }
+
+  /* ===================================================================
+   * State + routing
+   * =================================================================== */
+  const state = {
+    authed: false,
+    route: { name: 'list', n: null },
+    filter: 'active',
+    tasks: null, tasksError: '',
+    detail: null, detailError: null,
+    lastUpdated: 0, refreshError: '',
+    seen: {},          // task number -> Set of timeline ids already shown
+    sigs: {},          // section -> last rendered signature
+    loading: false,
+  };
+
+  function parseRoute() {
+    const h = location.hash || '';
+    let m;
+    if ((m = h.match(/^#\/task\/(\d{1,7})$/))) return { name: 'task', n: m[1] };
+    if (h === '#/new') return { name: 'new', n: null };
+    return { name: 'list', n: null };
+  }
+
+  function applyRoute(focus) {
+    const prev = state.route;
+    state.route = parseRoute();
+    const r = state.route;
+    document.body.className = 'route-' + r.name;
+    $('placeholder-view').hidden = r.name !== 'list';
+    $('new-view').hidden = r.name !== 'new';
+    $('task-view').hidden = r.name !== 'task';
+    if (r.name === 'task' && r.n !== prev.n) openTask(r.n);
+    if (r.name !== 'task') document.title = r.name === 'new' ? 'New task — Claude Console' : 'Claude Console';
+    renderList();
+    if (focus) {
+      if (r.name === 'new') $('new-title').focus();
+      else if (r.name === 'list' && !wide.matches) { const h = document.querySelector('#list-pane h2'); h.tabIndex = -1; h.focus(); }
+      window.scrollTo(0, 0);
+    }
+    if (state.authed) refresh(false);
+  }
+
+  /* ===================================================================
+   * Login / logout
+   * =================================================================== */
+  function showLogin(message) {
+    state.authed = false;
+    stopPolling();
+    state.tasks = null; state.detail = null; state.sigs = {};
+    $('view-app').hidden = true;
+    $('view-login').hidden = false;
+    document.querySelectorAll('dialog[open]').forEach((d) => d.close());
+    const err = $('login-error');
+    err.textContent = message || '';
+    $('passcode').value = '';
+    $('passcode').focus();
+  }
+  function showApp() {
+    state.authed = true;
+    $('view-login').hidden = true;
+    $('view-app').hidden = false;
+    startPolling();
+  }
+
+  $('login-form').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const input = $('passcode');
+    const btn = $('login-btn');
+    const err = $('login-error');
+    if (!input.value) { setFieldError(input, err, 'Enter the passcode.'); input.focus(); return; }
+    btn.disabled = true; btn.textContent = 'Signing in…';
+    try {
+      await api('POST', '/api/login', { passcode: input.value }); // passcode sent exactly as typed
+      input.value = '';
+      setFieldError(input, err, '');
+      showApp();
+      state.route = { name: null, n: null };
+      applyRoute(false);
+    } catch (ex) {
+      setFieldError(input, err, ex.message);
+      input.focus();
+      input.select();
+    } finally {
+      btn.disabled = false; btn.textContent = 'Sign in';
     }
   });
+  clearOnInput($('passcode'), $('login-error'));
+
+  $('logout-btn').addEventListener('click', async () => {
+    try { await api('POST', '/api/logout', {}); } catch (e) { /* signed out locally anyway */ }
+    showLogin('You have signed out.');
+  });
+
+  /* ===================================================================
+   * Refresh loop (every 10 s while visible)
+   * =================================================================== */
+  let pollTimer = null;
+  let inFlight = null;
+  function startPolling() { stopPolling(); if (!document.hidden) pollTimer = setTimeout(poll, REFRESH_MS); }
+  function stopPolling() { clearTimeout(pollTimer); pollTimer = null; }
+  async function poll() { await refresh(false); if (state.authed && !document.hidden) pollTimer = setTimeout(poll, REFRESH_MS); }
+  document.addEventListener('visibilitychange', () => {
+    if (!state.authed) return;
+    if (document.hidden) stopPolling();
+    else { refresh(false); startPolling(); }
+  });
+
+  // Loads what the current screen shows. `manual`: toast errors.
+  async function refresh(manual) {
+    if (!state.authed) return;
+    if (inFlight) return inFlight;
+    const r = state.route;
+    const jobs = [];
+    const needList = r.name === 'list' || wide.matches || !state.tasks;
+    if (needList) jobs.push(loadTasks());
+    if (r.name === 'task') jobs.push(loadDetail(r.n));
+    const btn = $('refresh-btn');
+    btn.disabled = true;
+    inFlight = Promise.all(jobs).then((errs) => {
+      const err = errs.find(Boolean);
+      state.refreshError = err ? err.message : '';
+      if (!err) state.lastUpdated = Date.now();
+      if (err && manual && err.status !== 401) toast('err', err.message);
+      tickUpdated();
+    }).finally(() => { inFlight = null; btn.disabled = false; });
+    return inFlight;
+  }
+  $('refresh-btn').addEventListener('click', () => refresh(true));
+
+  function tickUpdated() {
+    const u = $('updated');
+    if (!state.lastUpdated) { u.textContent = state.refreshError ? 'Not updated' : ''; u.classList.toggle('stale', !!state.refreshError); return; }
+    const s = Math.round((Date.now() - state.lastUpdated) / 1000);
+    const ago = s < 5 ? 'now' : s < 60 ? s + 's ago' : Math.round(s / 60) + ' min ago';
+    u.textContent = (state.refreshError ? "Couldn't refresh · " : 'Updated ') + ago;
+    u.title = state.refreshError || u.textContent;
+    u.classList.toggle('stale', !!state.refreshError);
+  }
+  setInterval(tickUpdated, 1000);
+  setInterval(tickTimes, 20000);
+
+  /* ===================================================================
+   * Task list
+   * =================================================================== */
+  async function loadTasks() {
+    try {
+      const body = await api('GET', '/api/tasks');
+      state.tasks = Array.isArray(body.tasks) ? body.tasks : [];
+      state.tasksError = '';
+    } catch (e) {
+      state.tasksError = e.message;
+      if (e.status === 401) return e;
+      renderList();
+      return e;
+    }
+    renderList();
+    return null;
+  }
+
+  const isDone = (t) => t.state === 'closed' || t.status === 'done';
+
+  function renderList() {
+    const body = $('list-body');
+    document.querySelectorAll('.segmented button').forEach((b) =>
+      b.setAttribute('aria-pressed', String(b.dataset.filter === state.filter)));
+    const current = state.route.name === 'task' ? state.route.n : null;
+    let view;
+    if (!state.tasks) {
+      view = state.tasksError ? { error: state.tasksError } : { loading: true };
+    } else {
+      view = { items: state.tasks.filter((t) => (state.filter === 'done') === isDone(t)) };
+    }
+    const s = sig([view, state.filter, current]);
+    if (state.sigs.list === s) return;
+    state.sigs.list = s;
+    // keep focus on the same card across re-renders
+    const focusedHref = document.activeElement && body.contains(document.activeElement)
+      ? document.activeElement.getAttribute('href') : null;
+    body.replaceChildren();
+    if (view.loading) { body.append(el('p', { class: 'muted', text: 'Loading tasks…' })); return; }
+    if (view.error) {
+      const retry = el('button', { type: 'button', class: 'btn', text: 'Try again' });
+      retry.addEventListener('click', () => refresh(true));
+      body.append(el('div', { class: 'card empty' }, [el('p', { text: view.error }), retry]));
+      return;
+    }
+    if (!view.items.length) {
+      body.append(el('div', { class: 'card empty' }, state.filter === 'active'
+        ? [el('p', { text: 'No active tasks.' }), el('a', { class: 'btn btn-primary', href: '#/new', text: '+ New task' })]
+        : [el('p', { text: 'No finished tasks yet.' })]));
+      return;
+    }
+    const ul = el('ul', { class: 'task-list' });
+    for (const t of view.items) {
+      const href = '#/task/' + t.number;
+      ul.append(el('li', null, el('a', { class: 'task-card', href, 'aria-current': String(t.number) === current ? 'page' : null }, [
+        el('span', { class: 't-title', text: t.title || '(untitled)' }),
+        el('span', { class: 't-meta' }, [
+          statusBadge(t.status),
+          prChip(t.pr),
+          el('span', null, ['#' + t.number + ' · ', timeEl(t.updated_at, 'updated ')]),
+        ]),
+      ])));
+    }
+    body.append(ul);
+    if (focusedHref) { const a = body.querySelector('a[href="' + focusedHref.replace(/[^#/\w-]/g, '') + '"]'); if (a) a.focus(); }
+  }
+
+  document.querySelectorAll('.segmented button').forEach((b) => b.addEventListener('click', () => {
+    state.filter = b.dataset.filter;
+    renderList();
+  }));
+
+  /* ===================================================================
+   * Task detail
+   * =================================================================== */
+  let questionEls = new Map(); // id -> { el, answered }
+  let timelineEls = new Map(); // id -> { el, key }
+
+  function openTask(n) {
+    state.detail = null; state.detailError = null;
+    state.sigs = { list: state.sigs.list };
+    questionEls = new Map();
+    timelineEls = new Map();
+    $('d-q-list').replaceChildren();
+    $('d-tl-list').replaceChildren();
+    $('d-content').hidden = true;
+    $('d-state').replaceChildren(el('p', { class: 'card muted', text: 'Loading task #' + n + '…' }));
+    // inputs belong to the previous task
+    ['msg-text', 'approve-notes'].forEach((id) => { $(id).value = ''; $(id).removeAttribute('aria-invalid'); });
+    $('msg-error').textContent = ''; $('approve-error').textContent = '';
+    $('approve-form').hidden = true;
+    autoGrow($('msg-text'));
+    updateActions();
+  }
+
+  async function loadDetail(n) {
+    let body;
+    try {
+      body = await api('GET', '/api/tasks/' + encodeURIComponent(n));
+    } catch (e) {
+      if (state.route.n !== n || e.status === 401) return e;
+      if (!state.detail || e.status === 404 || e.status === 400) {
+        state.detail = null; state.detailError = e;
+        renderDetailError(e);
+      }
+      return e;
+    }
+    if (state.route.n !== n) return null; // user navigated away
+    state.detail = body; state.detailError = null;
+    renderDetail(body);
+    return null;
+  }
+
+  function renderDetailError(e) {
+    $('d-content').hidden = true;
+    const kids = [el('p', { text: e.message })];
+    if (e.status === 404 || e.status === 400) kids.push(el('a', { class: 'btn', href: '#/tasks', text: 'Back to tasks' }));
+    else { const r = el('button', { type: 'button', class: 'btn', text: 'Try again' }); r.addEventListener('click', () => refresh(true)); kids.push(r); }
+    $('d-state').replaceChildren(el('div', { class: 'card empty', role: 'alert' }, kids));
+  }
+
+  // Re-render a section only when its data changed (keeps focus/scroll/inputs stable).
+  function section(key, data, fn) {
+    const s = sig(data);
+    if (state.sigs[key] === s) return;
+    state.sigs[key] = s;
+    fn(data);
+  }
+
+  function renderDetail(d) {
+    const first = $('d-content').hidden;
+    $('d-state').replaceChildren();
+    $('d-content').hidden = false;
+    const questions = Array.isArray(d.questions) ? d.questions : [];
+    const decisions = Array.isArray(d.decisions) ? d.decisions : [];
+    const timeline = Array.isArray(d.timeline) ? d.timeline : [];
+    document.title = '#' + d.number + ' ' + (d.title || '') + ' — Claude Console';
+
+    section('head', [d.number, d.title, d.status, d.state, d.url, d.pr && [d.pr.number, d.pr.url, d.pr.state, d.pr.draft], d.created_at], () => {
+      $('d-head-meta').replaceChildren(el('span', { class: 'muted small' }, ['#' + d.number + (d.state === 'closed' ? ' · closed' : '') + ' · opened ', timeEl(d.created_at)]));
+      $('d-title').textContent = d.title || '(untitled)';
+      $('d-head-badges').replaceChildren(statusBadge(d.status), prChip(d.pr));
+      $('d-head-links').replaceChildren(...[
+        extLink(d.url, 'Issue #' + d.number + ' ↗'),
+        d.pr ? extLink(d.pr.url, 'PR #' + d.pr.number + ' ↗') : null,
+      ].filter(Boolean));
+    });
+
+    section('now', [d.status_text, d.status_updated_at], () => {
+      const kids = d.status_text
+        ? [md(d.status_text), el('div', { class: 'updated-line' }, [timeEl(d.status_updated_at, 'Updated ')])]
+        : [el('p', { class: 'muted', text: 'Claude has not posted a status yet.' })];
+      $('d-now-body').replaceChildren(...kids);
+    });
+
+    renderQuestions(questions);
+
+    section('pr', d.pr || null, (pr) => {
+      $('d-pr').hidden = !pr;
+      if (pr) $('d-pr-body').replaceChildren(...prCard(pr));
+    });
+
+    section('report', d.report || null, (rep) => {
+      $('d-report').hidden = !rep;
+      if (rep) $('d-report-body').replaceChildren(md(rep.body), el('div', { class: 'updated-line' }, [
+        timeEl(rep.updated_at, 'Updated '), rep.url ? ' · ' : null, extLink(rep.url, 'View on GitHub ↗')]));
+    });
+
+    section('decisions', decisions, (list) => {
+      $('d-decisions').hidden = !list.length;
+      $('d-dec-list').replaceChildren(...list.map((x) => el('li', null, [
+        md(x.body), el('div', { class: 'when' }, [timeEl(x.created_at), x.author ? ' · ' + x.author : '']),
+      ])));
+    });
+
+    section('request', d.body || '', (b) => {
+      $('d-request-body').replaceChildren(b ? md(b) : el('p', { class: 'muted', text: 'No description.' }));
+    });
+
+    renderTimeline(d.number, timeline, first);
+    updateActions();
+  }
+
+  function prCard(pr) {
+    const checks = pr.checks || { summary: 'none', passed: [], failed: [], pending: [] };
+    const passed = checks.passed || [], failed = checks.failed || [], pend = checks.pending || [];
+    const cr = pr.coderabbit || { state: 'none', open_comments: 0 };
+    const CR = { approved: 'Approved', changes_requested: 'Changes requested', commented: 'Commented', none: 'No review yet' };
+    const SUM = { passed: 'All passed', failed: 'Some failed', pending: 'Running', none: 'No checks' };
+    const stateText = pr.state === 'merged' ? 'Merged' : pr.state === 'closed' ? 'Closed' : pr.draft ? 'Open (draft)' : 'Open';
+    const counts = [passed.length && passed.length + ' passed', failed.length && failed.length + ' failed', pend.length && pend.length + ' pending'].filter(Boolean).join(', ');
+    const rows = [
+      ['State', stateText],
+      ['Mergeable', mergeText(pr)],
+      ['Checks', (SUM[checks.summary] || checks.summary || '—') + (counts ? ' (' + counts + ')' : '')],
+      ['CodeRabbit', (CR[cr.state] || cr.state || '—') + ' · ' + (cr.open_comments || 0) + ' open comment' + (cr.open_comments === 1 ? '' : 's')],
+    ];
+    const dl = el('dl', { class: 'kv' });
+    rows.forEach(([k, v]) => dl.append(el('dt', { text: k }), el('dd', { text: v })));
+    const items = [].concat(
+      failed.map((n) => [n, 'fail', '✗', 'failed']),
+      pend.map((n) => [n, 'pend', '…', 'pending']),
+      passed.map((n) => [n, 'pass', '✓', 'passed']));
+    const list = items.length ? el('ul', { class: 'check-list', 'aria-label': 'Checks' }, items.map(([name, cls, icon, word]) =>
+      el('li', null, [el('span', { class: 'ic ' + cls, 'aria-hidden': 'true', text: icon }), el('span', null, [name, el('span', { class: 'vh', text: ' — ' + word })])]))) : null;
+    return [
+      el('div', { class: 'pr-row' }, [prChip(pr), extLink(pr.url, (pr.title || 'PR #' + pr.number) + ' ↗')]),
+      dl, list,
+    ].filter(Boolean);
+  }
+  function mergeText(pr) {
+    if (pr.state === 'merged') return 'Already merged';
+    if (pr.state === 'closed') return 'Closed';
+    const M = { clean: 'Ready to merge', dirty: 'Merge conflicts', blocked: 'Blocked (reviews or checks required)',
+      behind: 'Behind the base branch', unstable: 'Mergeable, some checks not passing', draft: 'Draft', has_hooks: 'Mergeable' };
+    if (pr.mergeable === null || pr.mergeable === undefined) return 'Checking…';
+    const extra = M[pr.mergeable_state];
+    return (pr.mergeable ? 'Yes' : 'No') + (extra ? ' — ' + extra : '');
+  }
+
+  /* ----- questions: keyed so answer drafts and focus survive refreshes ----- */
+  function renderQuestions(questions) {
+    const list = $('d-q-list');
+    const ids = new Set(questions.map((q) => String(q.id)));
+    for (const [id, rec] of questionEls) if (!ids.has(id)) { rec.el.remove(); questionEls.delete(id); }
+    let prev = null;
+    for (const q of questions) {
+      const id = String(q.id);
+      let rec = questionEls.get(id);
+      const answered = !!q.answered;
+      if (rec && rec.answered !== answered) { rec.el.remove(); questionEls.delete(id); rec = null; }
+      if (!rec) { rec = { el: buildQuestion(q), answered, body: q.body }; questionEls.set(id, rec); }
+      else if (rec.body !== q.body) { rec.el.querySelector('.q-body').replaceChildren(md(q.body)); rec.body = q.body; }
+      if ((prev ? prev.nextElementSibling : list.firstElementChild) !== rec.el) {
+        if (prev) prev.after(rec.el); else list.prepend(rec.el);
+      }
+      prev = rec.el;
+    }
+    const open = questions.filter((q) => !q.answered).length;
+    $('d-questions').hidden = !questions.length;
+    $('d-questions').classList.toggle('attention', open > 0);
+    $('d-q-h').textContent = open ? 'Questions — ' + open + ' need' + (open === 1 ? 's' : '') + ' an answer' : 'Questions';
+  }
+
+  function buildQuestion(q) {
+    const box = el('article', { class: 'q-item' + (q.answered ? '' : ' open') }, [
+      el('div', { class: 'q-meta' }, [
+        el('span', { class: 'chip k-question', text: q.answered ? 'Answered' : 'Needs answer' }),
+        el('span', null, [q.author ? q.author + ' · ' : '', timeEl(q.created_at)]),
+      ]),
+      el('div', { class: 'q-body' }, md(q.body)),
+    ]);
+    if (!q.answered) {
+      const tid = 'q-answer-' + q.id;
+      const ta = el('textarea', { id: tid, class: 'q-answer', 'aria-describedby': tid + '-err' });
+      const err = el('div', { class: 'error', id: tid + '-err', role: 'alert' });
+      const send = el('button', { type: 'submit', class: 'btn btn-primary', 'data-send': '1', text: 'Send answer' });
+      const form = el('form', { class: 'q-form', novalidate: true }, [
+        el('label', { for: tid, class: 'label', text: 'Your answer' }), ta, err, el('div', { class: 'row' }, send)]);
+      clearOnInput(ta, err);
+      form.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const problem = validateMessage(ta.value);
+        const message = 'ANSWER (question ' + q.id + ')\n' + ta.value.trim();
+        const msg = problem || (message.length > MAX_MSG ? 'This answer is too long.' : '');
+        if (msg) { setFieldError(ta, err, msg); ta.focus(); return; }
+        if (await fire(state.route.n, message, send)) ta.value = '';
+      });
+      box.append(form);
+    }
+    return box;
+  }
+
+  /* ----- timeline: append-only by id; new items flash ----- */
+  function renderTimeline(n, items, firstLoad) {
+    const list = $('d-tl-list');
+    const seen = state.seen[n] || (state.seen[n] = new Set());
+    const ids = new Set(items.map((c) => String(c.id)));
+    for (const [id, rec] of timelineEls) if (!ids.has(id)) { rec.el.remove(); timelineEls.delete(id); }
+    let prev = null;
+    for (const c of items) {
+      const id = String(c.id);
+      const key = sig([c.body, c.updated_at, c.kind]);
+      let rec = timelineEls.get(id);
+      if (!rec) {
+        rec = { el: el('li', { class: 'tl-item' }), key: null };
+        timelineEls.set(id, rec);
+        if (!seen.has(id) && !firstLoad) {
+          rec.el.classList.add('is-new');
+          setTimeout(() => rec.el.classList.remove('is-new'), 6500);
+        }
+        seen.add(id);
+      }
+      if (rec.key !== key) {
+        const kind = ['report', 'question', 'decision', 'status'].includes(c.kind) ? c.kind : null;
+        rec.el.replaceChildren(
+          el('div', { class: 'tl-meta' }, [
+            el('strong', { text: c.author || 'unknown' }), timeEl(c.created_at),
+            kind ? el('span', { class: 'chip k-' + kind, text: kind }) : null,
+            c.updated_at && c.created_at && c.updated_at !== c.created_at ? el('span', { text: 'edited' }) : null,
+          ]),
+          md(c.body));
+        rec.key = key;
+      }
+      if ((prev ? prev.nextElementSibling : list.firstElementChild) !== rec.el) {
+        if (prev) prev.after(rec.el); else list.prepend(rec.el);
+      }
+      prev = rec.el;
+    }
+    $('d-tl-empty').hidden = items.length > 0;
+  }
+
+  /* ===================================================================
+   * Action bar
+   * =================================================================== */
+  const actionBtn = (a) => document.querySelector('.actions [data-action="' + a + '"]');
+
+  function availability(d) {
+    if (!d) return {};
+    const prOpen = !!(d.pr && d.pr.state === 'open');
+    const qs = Array.isArray(d.questions) ? d.questions : [];
+    return {
+      approve: d.status === 'awaiting-approval',
+      answer: qs.some((q) => !q.answered),
+      raise: (d.status === 'working' || d.status === 'blocked') && !prOpen,
+      status: true,
+      stop: d.status !== 'done' && d.state === 'open',
+      merge: d.status === 'ready-to-merge' && prOpen,
+    };
+  }
+  const WHY = {
+    approve: 'Available when the plan is awaiting approval',
+    answer: 'No unanswered questions',
+    raise: 'Available while working or blocked, with no open PR',
+    stop: 'The task is already done or closed',
+    merge: 'Available when ready to merge and the PR is open',
+  };
+
+  function updateActions() {
+    const av = availability(state.detail);
+    for (const a of ['approve', 'answer', 'raise', 'status', 'stop', 'merge']) {
+      const b = actionBtn(a);
+      const on = !!av[a];
+      b.disabled = sending || !on;
+      b.title = !on && WHY[a] ? WHY[a] : '';
+    }
+    $('msg-send').disabled = sending || !state.detail;
+    $('approve-send').disabled = sending || !av.approve;
+    document.querySelectorAll('.q-form [data-send]').forEach((b) => { b.disabled = sending; });
+    $('new-send').disabled = sending;
+    if (!av.approve) $('approve-form').hidden = true;
+  }
+
+  const SIMPLE = { raise: 'Raise PR', status: 'Status' };
+  document.querySelectorAll('.actions [data-action]').forEach((b) => b.addEventListener('click', () => {
+    const a = b.dataset.action;
+    const n = state.route.n;
+    if (SIMPLE[a]) { fire(n, SIMPLE[a], b); return; }
+    if (a === 'approve') {
+      const f = $('approve-form');
+      f.hidden = !f.hidden;
+      if (!f.hidden) $('approve-notes').focus();
+      return;
+    }
+    if (a === 'answer') {
+      const ta = document.querySelector('#d-q-list .q-answer');
+      if (ta) { ta.scrollIntoView({ block: 'center', behavior: reduceMotion.matches ? 'auto' : 'smooth' }); ta.focus({ preventScroll: true }); }
+      return;
+    }
+    if (a === 'stop') { $('stop-text').textContent = 'Claude will stop working on task #' + n + '.'; $('stop-dialog').showModal(); return; }
+    if (a === 'merge') {
+      const pr = state.detail && state.detail.pr;
+      $('merge-text').textContent = 'Claude will merge PR #' + (pr ? pr.number : '?') + ' for task #' + n + '.';
+      $('merge-label').textContent = 'Type ' + n + ' to confirm';
+      $('merge-confirm').value = '';
+      $('merge-ok').disabled = true;
+      $('merge-dialog').showModal();
+      $('merge-confirm').focus();
+    }
+  }));
+
+  // Approve (inline form)
+  $('approve-cancel').addEventListener('click', () => { $('approve-form').hidden = true; actionBtn('approve').focus(); });
+  clearOnInput($('approve-notes'), $('approve-error'));
+  $('approve-form').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const notes = $('approve-notes').value.trim();
+    const message = notes ? 'APPROVE\n' + notes : 'APPROVE';
+    if (message.length > MAX_MSG) { setFieldError($('approve-notes'), $('approve-error'), 'Keep the notes shorter (max ' + MAX_MSG + ' characters in total).'); return; }
+    if (await fire(state.route.n, message, $('approve-send'))) { $('approve-notes').value = ''; $('approve-form').hidden = true; }
+  });
+
+  // Free-text message
+  function autoGrow(ta) { ta.style.height = 'auto'; ta.style.height = Math.min(160, Math.max(44, ta.scrollHeight + 2)) + 'px'; }
+  $('msg-text').addEventListener('input', (e) => autoGrow(e.target));
+  clearOnInput($('msg-text'), $('msg-error'));
+  $('msg-form').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const ta = $('msg-text');
+    const problem = validateMessage(ta.value);
+    if (problem) { setFieldError(ta, $('msg-error'), problem); ta.focus(); return; }
+    if (await fire(state.route.n, ta.value.trim(), $('msg-send'))) { ta.value = ''; autoGrow(ta); }
+  });
+
+  // Merge dialog: Merge enables only when the task number is typed
+  $('merge-confirm').addEventListener('input', () => {
+    $('merge-ok').disabled = $('merge-confirm').value.trim() !== String(state.route.n);
+  });
+  $('merge-cancel').addEventListener('click', () => $('merge-dialog').close());
+  $('merge-form').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    if ($('merge-confirm').value.trim() !== String(state.route.n)) return;
+    $('merge-dialog').close();
+    await fire(state.route.n, 'Merge', actionBtn('merge'));
+  });
+  $('stop-cancel').addEventListener('click', () => $('stop-dialog').close());
+  $('stop-form').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    $('stop-dialog').close();
+    await fire(state.route.n, 'Stop', actionBtn('stop'));
+  });
+
+  /* ===================================================================
+   * New task
+   * =================================================================== */
+  const newTa = $('new-message');
+  function updateCounter() {
+    const n = newTa.value.trim().length;
+    const c = $('new-count');
+    c.textContent = n + ' / ' + MAX_MSG;
+    c.classList.toggle('over', n > MAX_MSG);
+  }
+  newTa.addEventListener('input', () => { updateCounter(); $('new-success').hidden = true; });
+  clearOnInput(newTa, $('new-error'));
+  $('new-form').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const problem = validateMessage(newTa.value);
+    if (problem) { setFieldError(newTa, $('new-error'), problem); newTa.focus(); return; }
+    const result = await fire('', newTa.value.trim(), $('new-send'));
+    if (!result) return;
+    newTa.value = '';
+    updateCounter();
+    const links = [];
+    if (isHttpUrl(result.session_url)) links.push(extLink(result.session_url, 'Open session ↗', 'btn'));
+    links.push(el('a', { class: 'btn', href: '#/tasks', text: 'Back to tasks' }));
+    $('new-success-links').replaceChildren(...links);
+    $('new-success').hidden = false;
+    $('new-success').focus();
+  });
+
+  /* ===================================================================
+   * Boot
+   * =================================================================== */
+  window.addEventListener('hashchange', () => { if (state.authed) applyRoute(true); });
+
+  async function boot() {
+    state.route = parseRoute();
+    document.body.className = 'route-' + state.route.name;
+    // There is no "who am I" route: try the task list; a 401 shows the login screen.
+    try {
+      const body = await api('GET', '/api/tasks');
+      state.tasks = Array.isArray(body.tasks) ? body.tasks : [];
+      state.lastUpdated = Date.now();
+      showApp();
+      state.route = { name: null, n: null };
+      applyRoute(false);
+    } catch (e) {
+      if (e.status === 401) return; // api() already showed the login screen
+      if (e.status === 0) { showLogin(e.message); return; }
+      // signed in but GitHub/config problem: show the app with the error in the list
+      state.tasksError = e.message;
+      showApp();
+      state.route = { name: null, n: null };
+      applyRoute(false);
+    }
+  }
+  boot();
 })();
 </script>
 </body>

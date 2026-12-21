@@ -7,6 +7,8 @@
   },
   "scripts": {
     "start": "node server.js",
-    "test": "node test/smoke.mjs"
+    "dev": "node test/dev.mjs",
+    "csp": "node scripts/csp.mjs",
+    "test": "node test/run.mjs"
   }
 }
