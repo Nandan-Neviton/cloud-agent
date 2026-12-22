@@ -148,6 +148,8 @@ Message:
   Returned `body` has the marker (and the newline after it) removed.
 - `status_said`: the status the agent wrote in the first line of its status comment
   (`**Status:** awaiting approval` → `awaiting-approval`; known phrases only, else `null`).
+  It can also be `stopped` (not a label: the agent stopped on request and waits for a new
+  instruction).
   Labels can lag behind this, so the frontend shows `status_said || status`.
 - `activity_at`: the latest `updated_at` of the issue or any of its comments.
 - A question is `answered: true` when its body contains `<!-- answered -->`, or any later comment
@@ -336,3 +338,27 @@ Honest state (frontend), all from the effective status `status_said || status`:
   session URL, answered question ids). Until the task shows newer activity (max 6 h) the
   next-step panel says "… sent, waiting for Claude", and an answered question shows
   "Answer sent …" instead of the answer form.
+
+## Task page layout (frontend)
+
+Built for progressive disclosure: the first screen answers "what's going on and do you need
+to do anything"; everything else is one tap away.
+
+- Header: back (phones), `#n · opened …`, Issue / PR / Session link chips, title, status badge,
+  live pill, label-lag chip, progress steps (phones name only the current step).
+- Next-step banner: amber when you're needed, quiet otherwise; one or two buttons.
+- Tabs (WAI-ARIA tabs, manual activation; arrow keys move, Enter selects; sticky on phones):
+  - **Overview**: open questions first (a long question shows its headline and the
+    `**Question:**` paragraph; Claude's full note is folded), "What Claude is doing" (current
+    step, `Next`, other fields folded), answered questions folded, a one-line PR summary.
+  - **Plan** (while planning / awaiting approval) or **Details**: decisions as an accordion
+    (headline + time; tap to read), feature report, original request.
+  - **PR** (only when there is one; `!` when checks fail, changes are requested or it can't merge):
+    facts, failing and running checks; passing checks folded.
+  - **Activity**: all comments, newest first; long ones clamp with "Show more".
+- Action bar: one row, `Actions` button + message box + send. `Actions` opens a sheet (bottom
+  sheet on phones, dialog on desktop) listing every action with what it does, or why it is not
+  available; the suggested one is highlighted and marked with a dot on the button.
+- A status of `stopped` greys the steps, disables Approve and Stop, and the banner offers
+  "Send an instruction".
+

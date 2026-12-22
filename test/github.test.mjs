@@ -406,6 +406,7 @@ test('statusSaid reads the agent\'s own status line', async () => {
   assert.equal(statusSaid('Status: PR open, waiting for CI'), 'pr-open');
   assert.equal(statusSaid('Status: work pushed to `x`, PR #74 opened'), null, 'unknown wording → null');
   assert.equal(statusSaid('Just a comment'), null);
+  assert.equal(statusSaid('**Status: stopped** (2026-12-21 15:13 UTC)\n- Next step: none'), 'stopped', 'bold around the whole line');
 });
 
 test('plain "Status:" comments count as status when there is no marked one', async () => {
